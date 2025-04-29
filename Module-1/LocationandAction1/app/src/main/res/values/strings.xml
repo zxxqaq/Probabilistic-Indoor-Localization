@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">Location and Action 1</string>
+    <string name="welcome">Welcome to the app!</string>
+    <string name="stick_man_icon">stick man icon</string>
+    <string name="start_button">Start</string>
+    <string name="gatherMovBut">Gather Move</string>
+    <string name="gatherStillBut">Gather Still</string>
+    <string name="gatherJumpBut">Gather Jump</string>
+    <string name="cell_1">C1</string>
+    <string name="cell_3">C3</string>
+    <string name="cell_6">C6</string>
+    <string name="cell_8">C8</string>
+    <string name="activity_initial">Try START!</string>
+    <string name="activity_gathering">GATHERING</string>
+    <string name="activity_none">NONE</string>
+    <string name="activity_still">STILL</string>
+    <string name="activity_moving">MOVING</string>
+    <string name="activity_jumping">JUMPING</string>
+    <string name="value_zero">0.0</string>
+</resources>
