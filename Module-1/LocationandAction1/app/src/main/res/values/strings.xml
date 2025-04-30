@@ -17,4 +17,8 @@
     <string name="activity_moving">MOVING</string>
     <string name="activity_jumping">JUMPING</string>
     <string name="value_zero">0.0</string>
+    <string name="gather_location">Gather Location</string>
+    <string name="gather_cella">Gather CellA</string>
+    <string name="gather_cell1">Gather Cell1</string>
+    <string name="stop_gather_location">Stop Gather Location</string>
 </resources>
