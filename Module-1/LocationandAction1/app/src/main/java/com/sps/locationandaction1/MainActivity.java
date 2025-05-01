@@ -70,7 +70,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 
     private TextView maxMinX, maxMinY, maxMinZ, accLabel, accPrediction;
 
-    Button gatherMov, gatherStill, gatherJump, start, gatherCell1, stopGatherRss;
+    Button gatherMov, gatherStill, gatherJump, start, gatherCell1, gatherCell3, gatherCell6, gatherCell8;
 
     private boolean gathering = false;
     private boolean gatheringRss = false;
@@ -84,8 +84,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     private String featureStartRss = "";
     private String currentLabel = "";
     private String currentRssLabel = "";
-    private Handler rssHandler = new Handler();
-    private Runnable rssScanRunnable;
 
     private final BroadcastReceiver wifiReceiver = new BroadcastReceiver() {
 
@@ -98,25 +96,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         }
     };
 
-//    private void checkAndRequestWifiPermission() {
-//        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-//                != PackageManager.PERMISSION_GRANTED) {
-//            ActivityCompat.requestPermissions(this,
-//                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 123);
-//        }
-//    }
-//
-//    @Override
-//    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-//        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-//        if (requestCode == 123) {
-//            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-//                Toast.makeText(this, "已授权位置权限（可用于 WiFi 扫描）", Toast.LENGTH_SHORT).show();
-//            } else {
-//                Toast.makeText(this, "未授权位置权限，WiFi 扫描将失败", Toast.LENGTH_LONG).show();
-//            }
-//        }
-//    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -146,7 +125,9 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         gatherStill = findViewById(R.id.gatherStill);
         gatherJump = findViewById(R.id.gatherJump);
         gatherCell1 = findViewById(R.id.gatherCell1);
-        stopGatherRss = findViewById(R.id.stopGatherRss);
+        gatherCell3 = findViewById(R.id.gatherCell3);
+        gatherCell6 = findViewById(R.id.gatherCell6);
+        gatherCell8 = findViewById(R.id.gatherCell8);
         start = findViewById(R.id.startButton);
 
         // Set the sensor manager
@@ -195,12 +176,21 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             public void onClick(View v) { startRssGathering("cell1");}
         });
 
-        stopGatherRss.setOnClickListener(new View.OnClickListener() {
+        gatherCell3.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(View v) {
-                stopGatherRss();
-            }
+            public void onClick(View v) { startRssGathering("cell3");}
         });
+
+        gatherCell6.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { startRssGathering("cell6");}
+        });
+
+        gatherCell8.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { startRssGathering("cell8");}
+        });
+
 
         start.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -285,69 +275,30 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             e.printStackTrace();
         }
     }
-//    private void copyAssetToLocalStorage() {
-//        File file = new File(getFilesDir(), LOCAL_CSV_FILE_NAME);
-//
-//        // Check if the file already exists
-//        if (!file.exists()) {
-//            try {
-//                // Open the CSV file from the assets folder
-//                InputStream inputStream = getAssets().open(LOCAL_CSV_FILE_NAME);
-//                FileOutputStream outputStream = new FileOutputStream(file);
-//
-//                // Copy the content from assets to local file
-//                byte[] buffer = new byte[1024];
-//                int length;
-//                while ((length = inputStream.read(buffer)) > 0) {
-//                    outputStream.write(buffer, 0, length);
-//                }
-//
-//                // Close the streams
-//                outputStream.flush();
-//                outputStream.close();
-//                inputStream.close();
-//            } catch (IOException e) {
-//                e.printStackTrace();
-//            }
-//        }
-//    }
+
 
     private void startRssGathering(String label) {
-        gatheringRss = true;
+
         currentRssLabel = label;
 
-        rssScanRunnable = new Runnable() {
-            @Override
-            public void run() {
-                if (gatheringRss) {
-                    if (wifiManager != null) {
-                        // when wifi scan is done and can get data from `getScanResults()`
-                        IntentFilter filter = new IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION);
-                        // when filter returns, the `onReceive` will be called
-                        registerReceiver(wifiReceiver, filter);
 
-                        // async
-                        boolean scanStarted = wifiManager.startScan();
+            if (wifiManager != null) {
+                // when wifi scan is done and can get data from `getScanResults()`
+                IntentFilter filter = new IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION);
+                // when filter returns, the `onReceive` will be called
+                registerReceiver(wifiReceiver, filter);
 
-                        if (!scanStarted){
-                            Toast.makeText(MainActivity.this, "WiFi scan failed", Toast.LENGTH_SHORT).show();
-                            unregisterReceiver(wifiReceiver);
-                        }
-                    }else {
-                        Toast.makeText(MainActivity.this, "WiFi can no be used", Toast.LENGTH_SHORT).show();
-                    }
+                // async
+                boolean scanStarted = wifiManager.startScan();
 
-                    // sample every 2s
-                    rssHandler.postDelayed(this, 2000);
+                if (!scanStarted) {
+                    Toast.makeText(MainActivity.this, "WiFi scan failed", Toast.LENGTH_SHORT).show();
+                    unregisterReceiver(wifiReceiver);
                 }
+            } else {
+                Toast.makeText(MainActivity.this, "WiFi can no be used", Toast.LENGTH_SHORT).show();
             }
-        };
-        rssHandler.post(rssScanRunnable);
-    }
 
-    private void stopGatherRss() {
-        gatheringRss = false;
-        rssHandler.removeCallbacks(rssScanRunnable);
     }
 
     private void startGathering(String label) {
@@ -448,6 +399,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 FileOutputStream fos = openFileOutput("rss_data.csv", Context.MODE_APPEND);
                 fos.write(line.getBytes());
                 fos.close();
+                Toast.makeText(MainActivity.this, "feature has been written", Toast.LENGTH_SHORT).show();
             } catch (IOException e) {
                 e.printStackTrace();
             }

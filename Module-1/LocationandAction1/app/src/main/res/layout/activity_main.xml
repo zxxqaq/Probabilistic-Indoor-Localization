@@ -231,10 +231,23 @@
             android:layout_marginEnd="5dp" />
 
         <Button
-            android:id="@+id/stopGatherRss"
+            android:id="@+id/gatherCell3"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/stop_gather_location"
+            android:text="@string/gather_cell3"
+            android:layout_marginEnd="5dp" />
+
+        <Button
+            android:id="@+id/gatherCell6"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/gather_cell6"
+            android:layout_marginEnd="5dp" />
+        <Button
+            android:id="@+id/gatherCell8"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/gather_cell8"
             android:layout_marginEnd="5dp" />
     </LinearLayout>
 
