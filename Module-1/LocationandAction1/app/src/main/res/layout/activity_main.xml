@@ -189,6 +189,13 @@
             android:layout_marginEnd="5dp"/>
 
         <Button
+            android:id="@+id/gatherJump"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/gatherJumpBut"
+            android:layout_marginEnd="5dp" />
+
+        <Button
             android:id="@+id/startButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -207,7 +214,6 @@
     </LinearLayout>
 
     <LinearLayout
-        style="?android:attr/buttonBarStyle"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:layout_width="wrap_content"
@@ -218,30 +224,18 @@
         android:layout_marginTop="22dp">
 
         <Button
-            android:id="@+id/gatherJump"
-            style="?android:attr/buttonBarButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/gatherJumpBut"
-            android:layout_marginEnd="5dp" />
-
-        <Button
             android:id="@+id/gatherCell1"
-            style="?android:attr/buttonBarButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/gather_cell1"
-            tools:layout_editor_absoluteX="158dp"
-            tools:layout_editor_absoluteY="480dp" />
+            android:layout_marginEnd="5dp" />
 
         <Button
             android:id="@+id/stopGatherRss"
-            style="?android:attr/buttonBarButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/stop_gather_location"
-            tools:layout_editor_absoluteX="158dp"
-            tools:layout_editor_absoluteY="480dp" />
+            android:layout_marginEnd="5dp" />
     </LinearLayout>
 
 

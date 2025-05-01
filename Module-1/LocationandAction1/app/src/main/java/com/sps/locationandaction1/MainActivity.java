@@ -5,12 +5,10 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.pm.PackageManager;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
-import android.location.LocationManager;
 import android.net.wifi.ScanResult;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
@@ -22,12 +20,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
-import androidx.annotation.NonNull;
 import androidx.annotation.RequiresPermission;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -42,9 +37,7 @@ import java.util.Objects;
 
 public class MainActivity extends AppCompatActivity implements SensorEventListener {
 
-    private static final int K = 10;
-    private static final String LOCAL_CSV_FILE_NAME = "acc_data.csv";
-
+    private static final int K = 10; // Number of neighbors to consider
     /**
      * The sensor manager object.
      */
@@ -87,10 +80,9 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     private float minX, minY, minZ;
 
     // For distinguishing mov/still
-    private String currentLabel = "";
     private String featureStart = "";
     private String featureStartRss = "";
-
+    private String currentLabel = "";
     private String currentRssLabel = "";
     private Handler rssHandler = new Handler();
     private Runnable rssScanRunnable;
@@ -293,32 +285,32 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             e.printStackTrace();
         }
     }
-    private void copyAssetToLocalStorage() {
-        File file = new File(getFilesDir(), LOCAL_CSV_FILE_NAME);
-
-        // Check if the file already exists
-        if (!file.exists()) {
-            try {
-                // Open the CSV file from the assets folder
-                InputStream inputStream = getAssets().open(LOCAL_CSV_FILE_NAME);
-                FileOutputStream outputStream = new FileOutputStream(file);
-
-                // Copy the content from assets to local file
-                byte[] buffer = new byte[1024];
-                int length;
-                while ((length = inputStream.read(buffer)) > 0) {
-                    outputStream.write(buffer, 0, length);
-                }
-
-                // Close the streams
-                outputStream.flush();
-                outputStream.close();
-                inputStream.close();
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-        }
-    }
+//    private void copyAssetToLocalStorage() {
+//        File file = new File(getFilesDir(), LOCAL_CSV_FILE_NAME);
+//
+//        // Check if the file already exists
+//        if (!file.exists()) {
+//            try {
+//                // Open the CSV file from the assets folder
+//                InputStream inputStream = getAssets().open(LOCAL_CSV_FILE_NAME);
+//                FileOutputStream outputStream = new FileOutputStream(file);
+//
+//                // Copy the content from assets to local file
+//                byte[] buffer = new byte[1024];
+//                int length;
+//                while ((length = inputStream.read(buffer)) > 0) {
+//                    outputStream.write(buffer, 0, length);
+//                }
+//
+//                // Close the streams
+//                outputStream.flush();
+//                outputStream.close();
+//                inputStream.close();
+//            } catch (IOException e) {
+//                e.printStackTrace();
+//            }
+//        }
+//    }
 
     private void startRssGathering(String label) {
         gatheringRss = true;
@@ -357,6 +349,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         gatheringRss = false;
         rssHandler.removeCallbacks(rssScanRunnable);
     }
+
     private void startGathering(String label) {
         gathering = true;
         gatherStartTime = System.currentTimeMillis();
@@ -371,7 +364,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         maxX = maxY = maxZ = Float.NEGATIVE_INFINITY;
         minX = minY = minZ = Float.POSITIVE_INFINITY;
     }
-
 
     @Override
     public void onAccuracyChanged(Sensor sensor, int accuracy) {
@@ -533,7 +525,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 predictedLabel = entry.getKey();
             }
         }
-
         return predictedLabel;
     }
 
