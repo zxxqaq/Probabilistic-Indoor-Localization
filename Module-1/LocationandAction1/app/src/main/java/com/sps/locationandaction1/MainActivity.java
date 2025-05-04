@@ -208,6 +208,17 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 // Start the gathering process
                 startPrediction();
 //                startGathering("start"); // "start" label
+                // Reset the cell UI
+                findViewById(R.id.stickMan1).setVisibility(View.INVISIBLE);
+                findViewById(R.id.stickMan3).setVisibility(View.INVISIBLE);
+                findViewById(R.id.stickMan6).setVisibility(View.INVISIBLE);
+                findViewById(R.id.stickMan8).setVisibility(View.INVISIBLE);
+                findViewById(R.id.cell1).setBackground(ContextCompat.getDrawable(v.getContext(), R.drawable.border_white));
+                findViewById(R.id.cell3).setBackground(ContextCompat.getDrawable(v.getContext(), R.drawable.border_white));
+                findViewById(R.id.cell6).setBackground(ContextCompat.getDrawable(v.getContext(), R.drawable.border_white));
+                findViewById(R.id.cell8).setBackground(ContextCompat.getDrawable(v.getContext(), R.drawable.border_white));
+
+                // Reset the prediction text
                 accPrediction.setText(getString(R.string.activity_gathering));
 
                 // Wait until gathering is false (5 seconds after gathering starts)
@@ -225,6 +236,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 
                         // Once gathering is done, perform the KNN algorithm
                         String labelAcc = knn(featureAcc);
+                        String labelRss = "cell1"; // Placeholder for RSS label
 //                        String labelAcc = knn(featureAcc, "acc_data.csv", 3);
 //                        String labelRss = knn(featureRss, "rss_data.csv", 5);
                         if (labelAcc == null || labelAcc.isEmpty()) {
@@ -232,27 +244,46 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                         }
 
                         // Update the UI on the main thread
-                        String finalLabel;
+                        String finalLabelAcc;
                         switch (labelAcc) {
                             case "still":
-                                finalLabel = getString(R.string.activity_still); // Use string resource for "STILL"
+                                finalLabelAcc = getString(R.string.activity_still); // Use string resource for "STILL"
                                 break;
                             case "move":
-                                finalLabel = getString(R.string.activity_moving); // Use string resource for "MOVING"
+                                finalLabelAcc = getString(R.string.activity_moving); // Use string resource for "MOVING"
                                 break;
                             case "jump":
-                                finalLabel = getString(R.string.activity_jumping); // Use string resource for "JUMPING"
+                                finalLabelAcc = getString(R.string.activity_jumping); // Use string resource for "JUMPING"
                                 break;
                             default:
-                                finalLabel = getString(R.string.activity_none); // Default label if the label doesn't match
+                                finalLabelAcc = getString(R.string.activity_none);
                                 break;
                         }
 
                         runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
-                                // TODO: update the cell UI
-                                accPrediction.setText(finalLabel); // Display the predicted label
+                                accPrediction.setText(finalLabelAcc); // Display the predicted label
+                                switch (labelRss) {
+                                    case "cell1":
+                                        findViewById(R.id.stickMan1).setVisibility(View.VISIBLE);
+                                        findViewById(R.id.cell1).setBackground(ContextCompat.getDrawable(v.getContext(), R.drawable.border_yellow));
+                                        break;
+                                    case "cell3":
+                                        findViewById(R.id.stickMan3).setVisibility(View.VISIBLE);
+                                        findViewById(R.id.cell3).setBackground(ContextCompat.getDrawable(v.getContext(), R.drawable.border_yellow));
+                                        break;
+                                    case "cell6":
+                                        findViewById(R.id.stickMan6).setVisibility(View.VISIBLE);
+                                        findViewById(R.id.cell6).setBackground(ContextCompat.getDrawable(v.getContext(), R.drawable.border_yellow));
+                                        break;
+                                    case "cell8":
+                                        findViewById(R.id.stickMan8).setVisibility(View.VISIBLE);
+                                        findViewById(R.id.cell8).setBackground(ContextCompat.getDrawable(v.getContext(), R.drawable.border_yellow));
+                                        break;
+                                    default:
+                                        break;
+                                }
                             }
                         });
                     }

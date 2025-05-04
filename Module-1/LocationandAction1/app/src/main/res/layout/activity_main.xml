@@ -22,15 +22,15 @@
 
         <!-- Cell 1 -->
         <LinearLayout
+            android:id="@+id/cell1"
             android:orientation="vertical"
             android:gravity="center"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:padding="20dp"
-            android:background="@drawable/border">
+            android:background="@drawable/border_white">
 
             <TextView
-                android:id="@+id/cell1"
                 android:text="@string/cell_1"
                 android:textSize="20sp"
                 android:gravity="center"
@@ -39,6 +39,7 @@
 
             <ImageView
                 android:id="@+id/stickMan1"
+                android:visibility="invisible"
                 android:layout_width="40dp"
                 android:layout_height="60dp"
                 android:src="@drawable/img"
@@ -47,15 +48,15 @@
 
         <!-- Repeat for Cell 3, Cell 6, Cell 8 -->
         <LinearLayout
+            android:id="@+id/cell3"
             android:orientation="vertical"
             android:gravity="center"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:padding="20dp"
-            android:background="@drawable/border">
+            android:background="@drawable/border_white">
 
             <TextView
-                android:id="@+id/cell3"
                 android:text="@string/cell_3"
                 android:textSize="20sp"
                 android:gravity="center"
@@ -63,7 +64,8 @@
                 android:layout_width="60dp"/>
 
             <ImageView
-                android:id="@+id/stickMan2"
+                android:id="@+id/stickMan3"
+                android:visibility="invisible"
                 android:layout_width="40dp"
                 android:layout_height="60dp"
                 android:src="@drawable/img"
@@ -71,15 +73,15 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/cell6"
             android:orientation="vertical"
             android:gravity="center"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:padding="20dp"
-            android:background="@drawable/border">
+            android:background="@drawable/border_white">
 
             <TextView
-                android:id="@+id/cell6"
                 android:text="@string/cell_6"
                 android:textSize="20sp"
                 android:gravity="center"
@@ -87,7 +89,8 @@
                 android:layout_width="60dp"/>
 
             <ImageView
-                android:id="@+id/stickMan3"
+                android:id="@+id/stickMan6"
+                android:visibility="invisible"
                 android:layout_width="40dp"
                 android:layout_height="60dp"
                 android:src="@drawable/img"
@@ -95,15 +98,15 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/cell8"
             android:orientation="vertical"
             android:gravity="center"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:padding="20dp"
-            android:background="@drawable/border">
+            android:background="@drawable/border_white">
 
             <TextView
-                android:id="@+id/cell8"
                 android:text="@string/cell_8"
                 android:textSize="20sp"
                 android:gravity="center"
@@ -111,7 +114,8 @@
                 android:layout_width="60dp"/>
 
             <ImageView
-                android:id="@+id/stickMan4"
+                android:id="@+id/stickMan8"
+                android:visibility="invisible"
                 android:layout_width="40dp"
                 android:layout_height="60dp"
                 android:src="@drawable/img"
@@ -124,7 +128,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:padding="10dp"
-            android:background="@drawable/border">
+            android:background="@drawable/border_white">
 
             <TextView
                 android:id="@+id/maxMinX"
@@ -210,7 +214,7 @@
             android:layout_height="wrap_content"
             android:layout_width="wrap_content"
             android:text="@string/activity_initial"
-            android:background="@drawable/border"/>
+            android:background="@drawable/border_white"/>
     </LinearLayout>
 
     <LinearLayout
