@@ -71,7 +71,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
      */
     private float aZ = 0;
 
-    private TextView maxMinX, maxMinY, maxMinZ, accLabel, accPrediction;
+    private TextView accPrediction;
 
     Button gatherMov, gatherStill, gatherJump, start, gatherCell1, gatherCell3, gatherCell6, gatherCell8;
 
@@ -118,10 +118,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         copyAllAssetsToLocal();
 
         // Set the text fields.
-        maxMinX = findViewById(R.id.maxMinX);
-        maxMinY = findViewById(R.id.maxMinY);
-        maxMinZ = findViewById(R.id.maxMinZ);
-        accLabel = findViewById(R.id.accLabel);
         accPrediction = findViewById(R.id.accPrediction);
 
         // Set Buttons
@@ -355,12 +351,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         gathering = true;
         gatherStartTime = System.currentTimeMillis();
         currentLabel = label;
-        // Reset the text fields
-        String zero = "0.000";
-        maxMinX.setText(zero);
-        maxMinY.setText(zero);
-        maxMinZ.setText(zero);
-        accLabel.setText(currentLabel);
 
         maxX = maxY = maxZ = Float.NEGATIVE_INFINITY;
         minX = minY = minZ = Float.POSITIVE_INFINITY;
@@ -403,11 +393,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         float diffX = Math.abs(maxX - minX);
         float diffY = Math.abs(maxY - minY);
         float diffZ = Math.abs(maxZ - minZ);
-
-        // Display max/min values
-        maxMinZ.setText(String.format(Locale.US, "%.3f", diffX));
-        maxMinY.setText(String.format(Locale.US, "%.3f", diffY));
-        maxMinX.setText(String.format(Locale.US, "%.3f", diffZ));
 
         // Save the feature to a CSV file. Format: "diffX,diffY,diffZ,label"
         if (!Objects.equals(currentLabel, "start")) {
