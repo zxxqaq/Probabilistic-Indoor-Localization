@@ -34,17 +34,15 @@ import java.io.FileOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+
 import android.util.Log;
 
 
 public class MainActivity extends AppCompatActivity implements SensorEventListener {
-
     private static final int K = 10; // Number of neighbors to consider
     /**
      * The sensor manager object.
@@ -59,11 +57,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
      */
     private WifiManager wifiManager;
     /**
-     * The wifi info.
-     */
-    private WifiInfo wifiInfo;
-
-    /**
      * Accelerometer x value
      */
     private float aX = 0;
@@ -75,18 +68,13 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
      * Accelerometer z value
      */
     private float aZ = 0;
-
     private TextView accPrediction;
-
     Button gatherMov, gatherStill, gatherJump, start, gatherCell1, gatherCell3, gatherCell6, gatherCell8;
-
     private boolean gathering = false;
     private boolean gatheringRss = false;
     private long gatherStartTime = 0;
-
     private float maxX, maxY, maxZ;
     private float minX, minY, minZ;
-
     // For distinguishing mov/still
     private String featureAcc = "";
     private String featureRss = "";
@@ -105,7 +93,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         }
     };
 
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -117,9 +104,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
-
         // Copy the CSV file from assets to local storage
-//        copyAssetToLocalStorage();
         copyAllAssetsToLocal();
 
         // Set the text fields.
@@ -184,31 +169,37 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 
         gatherCell1.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(View v) { startRssGathering("cell1");}
+            public void onClick(View v) {
+                startRssGathering("cell1");
+            }
         });
 
         gatherCell3.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(View v) { startRssGathering("cell3");}
+            public void onClick(View v) {
+                startRssGathering("cell3");
+            }
         });
 
         gatherCell6.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(View v) { startRssGathering("cell6");}
+            public void onClick(View v) {
+                startRssGathering("cell6");
+            }
         });
 
         gatherCell8.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(View v) { startRssGathering("cell8");}
+            public void onClick(View v) {
+                startRssGathering("cell8");
+            }
         });
-
 
         start.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 // Start the gathering process
                 startPrediction();
-//                startGathering("start"); // "start" label
                 // Reset the cell UI
                 findViewById(R.id.stickMan1).setVisibility(View.INVISIBLE);
                 findViewById(R.id.stickMan3).setVisibility(View.INVISIBLE);
@@ -236,8 +227,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                         }
 
                         // Once gathering is done, perform the KNN algorithm
-//                        String labelAcc = knn(featureAcc);
-//                        String labelRss = "cell1"; // Placeholder for RSS label
                         String labelAcc = knn(featureAcc, "acc_data.csv", 3);
                         String labelRss = knn(featureRss, "rss_data.csv", 9);
                         if (labelAcc == null || labelAcc.isEmpty()) {
@@ -311,7 +300,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                         while ((length = in.read(buffer)) > 0) {
                             out.write(buffer, 0, length);
                         }
-
                         out.flush();
                         out.close();
                         in.close();
@@ -323,7 +311,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         }
     }
 
-    private void startPrediction( ) {
+    private void startPrediction() {
         startGathering("start");
         startRssGathering("start");
     }
@@ -332,24 +320,22 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         gatheringRss = true;
         currentRssLabel = label;
 
+        if (wifiManager != null) {
+            // when wifi scan is done and can get data from `getScanResults()`
+            IntentFilter filter = new IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION);
+            // when filter returns, the `onReceive` will be called
+            registerReceiver(wifiReceiver, filter);
 
-            if (wifiManager != null) {
-                // when wifi scan is done and can get data from `getScanResults()`
-                IntentFilter filter = new IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION);
-                // when filter returns, the `onReceive` will be called
-                registerReceiver(wifiReceiver, filter);
+            // async
+            boolean scanStarted = wifiManager.startScan();
 
-                // async
-                boolean scanStarted = wifiManager.startScan();
-
-                if (!scanStarted) {
-                    Toast.makeText(MainActivity.this, "WiFi scan failed", Toast.LENGTH_SHORT).show();
-                    unregisterReceiver(wifiReceiver);
-                }
-            } else {
-                Toast.makeText(MainActivity.this, "WiFi can no be used", Toast.LENGTH_SHORT).show();
+            if (!scanStarted) {
+                Toast.makeText(MainActivity.this, "WiFi scan failed", Toast.LENGTH_SHORT).show();
+                unregisterReceiver(wifiReceiver);
             }
-
+        } else {
+            Toast.makeText(MainActivity.this, "WiFi can no be used", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void startGathering(String label) {
@@ -368,7 +354,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 
     @Override
     public void onSensorChanged(SensorEvent event) {
-
         // get the the x,y,z values of the accelerometer
         aX = event.values[0];
         aY = event.values[1];
@@ -423,8 +408,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 
     private void saveRssFeature(List<ScanResult> results) {
         StringBuilder featureBuilder = new StringBuilder();
-        int value1 = 0, value2 = 0, value3 = 0, value4 = 0, value5 = 0;
-
         if (!Objects.equals(currentRssLabel, "start")) {
             for (ScanResult result : results) {
                 featureBuilder
@@ -444,7 +427,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 e.printStackTrace();
             }
         } else {
-
             String[] selectedBssids = WifiBSSID.BSSID_ARRAY;
             Map<String, Integer> bssidMap = new LinkedHashMap<>(); // use linked map to maintain order
             for (String bssid : selectedBssids) {
@@ -459,7 +441,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 
             featureRss = TextUtils.join(",", bssidMap.values());
             Log.d("FEATURE_RSS", "Collected featureRss: " + featureRss);
-
         }
     }
 
@@ -532,80 +513,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 predictedLabel = entry.getKey();
             }
         }
-
         return predictedLabel;
     }
-
-    private String knnAcc(String feature) {
-        class Neighbor {
-            float distance;
-            String label;
-
-            Neighbor(float distance, String label) {
-                this.distance = distance;
-                this.label = label;
-            }
-        }
-
-        java.util.List<Neighbor> neighbors = new java.util.ArrayList<>();
-
-        try {
-            // Open and read the acc_data.csv
-            java.io.BufferedReader reader = new java.io.BufferedReader(
-                    new java.io.InputStreamReader(openFileInput("acc_data.csv")));
-
-            String line;
-            while ((line = reader.readLine()) != null) {
-                String[] parts = line.split(",");
-                if (parts.length != 4) continue;
-
-                float trainX = Float.parseFloat(parts[0]);
-                float trainY = Float.parseFloat(parts[1]);
-                float trainZ = Float.parseFloat(parts[2]);
-                String label = parts[3];
-
-                String[] featureParts = feature.split(",");
-                if (featureParts.length != 3) continue;
-
-                float testX = Float.parseFloat(featureParts[0]);
-                float testY = Float.parseFloat(featureParts[1]);
-                float testZ = Float.parseFloat(featureParts[2]);
-
-                // Calculate Euclidean distance
-                float distance = (float) Math.sqrt(
-                        Math.pow(trainX - testX, 2) +
-                                Math.pow(trainY - testY, 2) +
-                                Math.pow(trainZ - testZ, 2)
-                );
-
-                // Add this neighbor
-                neighbors.add(new Neighbor(distance, label));
-            }
-            reader.close();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        // Sort neighbors by distance
-        neighbors.sort((n1, n2) -> Float.compare(n1.distance, n2.distance));
-
-        // Count the most frequent label among the top-k neighbors
-        java.util.Map<String, Integer> labelCounts = new java.util.HashMap<>();
-        for (int i = 0; i < Math.min(MainActivity.K, neighbors.size()); i++) {
-            String label = neighbors.get(i).label;
-            labelCounts.put(label, labelCounts.getOrDefault(label, 0) + 1);
-        }
-
-        // Find the label with the maximum count
-        String predictedLabel = "";
-        int maxCount = 0;
-        for (java.util.Map.Entry<String, Integer> entry : labelCounts.entrySet()) {
-            if (entry.getValue() > maxCount) {
-                maxCount = entry.getValue();
-                predictedLabel = entry.getKey();
-            }
-        }
-        return predictedLabel;
-    }
-
 }
