@@ -14,6 +14,7 @@ import android.net.wifi.ScanResult;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
@@ -33,9 +34,13 @@ import java.io.FileOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import android.util.Log;
 
 
 public class MainActivity extends AppCompatActivity implements SensorEventListener {
@@ -231,10 +236,10 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                         }
 
                         // Once gathering is done, perform the KNN algorithm
-                        String labelAcc = knn(featureAcc);
-                        String labelRss = "cell1"; // Placeholder for RSS label
-//                        String labelAcc = knn(featureAcc, "acc_data.csv", 3);
-//                        String labelRss = knn(featureRss, "rss_data.csv", 5);
+//                        String labelAcc = knn(featureAcc);
+//                        String labelRss = "cell1"; // Placeholder for RSS label
+                        String labelAcc = knn(featureAcc, "acc_data.csv", 3);
+                        String labelRss = knn(featureRss, "rss_data.csv", 9);
                         if (labelAcc == null || labelAcc.isEmpty()) {
                             labelAcc = "Unknown";
                         }
@@ -439,102 +444,99 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 e.printStackTrace();
             }
         } else {
+
+            String[] selectedBssids = WifiBSSID.BSSID_ARRAY;
+            Map<String, Integer> bssidMap = new LinkedHashMap<>(); // use linked map to maintain order
+            for (String bssid : selectedBssids) {
+                bssidMap.put(bssid, 0);
+            }
+
             for (ScanResult result : results) {
-                if (Objects.equals(result.BSSID, WifiBSSID.BSSID_1)) {
-                    value1 = result.level;
-                } else if (Objects.equals(result.BSSID, WifiBSSID.BSSID_2)) {
-                    value2 = result.level;
-                } else if (Objects.equals(result.BSSID, WifiBSSID.BSSID_3)) {
-                    value3 = result.level;
-                } else if (Objects.equals(result.BSSID, WifiBSSID.BSSID_4)) {
-                    value4 = result.level;
-                } else if (Objects.equals(result.BSSID, WifiBSSID.BSSID_5)) {
-                    value5 = result.level;
+                if (bssidMap.containsKey(result.BSSID)) {
+                    bssidMap.put(result.BSSID, result.level);
                 }
             }
-            featureRss = value1 + "," +
-                    value2 + "," +
-                    value3 + "," +
-                    value4 + "," +
-                    value5;
+
+            featureRss = TextUtils.join(",", bssidMap.values());
+            Log.d("FEATURE_RSS", "Collected featureRss: " + featureRss);
 
         }
     }
 
-//    private String knn(String feature, String filename, int dimensions) {
-//        class Neighbor {
-//            float distance;
-//            String label;
-//
-//            Neighbor(float distance, String label) {
-//                this.distance = distance;
-//                this.label = label;
-//            }
-//        }
-//
-//        java.util.List<Neighbor> neighbors = new java.util.ArrayList<>();
-//
-//        try {
-//            java.io.BufferedReader reader = new java.io.BufferedReader(
-//                    new java.io.InputStreamReader(openFileInput(filename)));
-//
-//            String line;
-//            String[] featureParts = feature.split(",");
-//            if (featureParts.length != dimensions) return "";
-//
-//            float[] testValues = new float[dimensions];
-//            for (int i = 0; i < dimensions; i++) {
-//                testValues[i] = Float.parseFloat(featureParts[i]);
-//            }
-//
-//            while ((line = reader.readLine()) != null) {
-//                String[] parts = line.split(",");
-//                if (parts.length != dimensions + 1) continue;
-//
-//                float[] trainValues = new float[dimensions];
-//                for (int i = 0; i < dimensions; i++) {
-//                    trainValues[i] = Float.parseFloat(parts[i]);
-//                }
-//                String label = parts[dimensions];
-//
-//                // Calculate Euclidean distance
-//                float sum = 0;
-//                for (int i = 0; i < dimensions; i++) {
-//                    sum += Math.pow(trainValues[i] - testValues[i], 2);
-//                }
-//                float distance = (float) Math.sqrt(sum);
-//
-//                neighbors.add(new Neighbor(distance, label));
-//            }
-//            reader.close();
-//        } catch (Exception e) {
-//            e.printStackTrace();
-//        }
-//
-//        // Sort by distance
-//        neighbors.sort((n1, n2) -> Float.compare(n1.distance, n2.distance));
-//
-//        // Count labels
-//        java.util.Map<String, Integer> labelCounts = new java.util.HashMap<>();
-//        for (int i = 0; i < Math.min(MainActivity.K, neighbors.size()); i++) {
-//            String label = neighbors.get(i).label;
-//            labelCounts.put(label, labelCounts.getOrDefault(label, 0) + 1);
-//        }
-//
-//        // Find most common label
-//        String predictedLabel = "";
-//        int maxCount = 0;
-//        for (java.util.Map.Entry<String, Integer> entry : labelCounts.entrySet()) {
-//            if (entry.getValue() > maxCount) {
-//                maxCount = entry.getValue();
-//                predictedLabel = entry.getKey();
-//            }
-//        }
-//
-//        return predictedLabel;
-//    }
+    private String knn(String feature, String filename, int dimensions) {
+        class Neighbor {
+            float distance;
+            String label;
 
-    private String knn(String feature) {
+            Neighbor(float distance, String label) {
+                this.distance = distance;
+                this.label = label;
+            }
+        }
+
+        java.util.List<Neighbor> neighbors = new java.util.ArrayList<>();
+
+        try {
+            java.io.BufferedReader reader = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(openFileInput(filename)));
+
+            String line;
+            String[] featureParts = feature.split(",");
+            if (featureParts.length != dimensions) return "";
+
+            float[] testValues = new float[dimensions];
+            for (int i = 0; i < dimensions; i++) {
+                testValues[i] = Float.parseFloat(featureParts[i]);
+            }
+
+            while ((line = reader.readLine()) != null) {
+                String[] parts = line.split(",");
+                if (parts.length != dimensions + 1) continue;
+
+                float[] trainValues = new float[dimensions];
+                for (int i = 0; i < dimensions; i++) {
+                    trainValues[i] = Float.parseFloat(parts[i]);
+                }
+                String label = parts[dimensions];
+
+                // Calculate Euclidean distance
+                float sum = 0;
+                for (int i = 0; i < dimensions; i++) {
+                    sum += Math.pow(trainValues[i] - testValues[i], 2);
+                }
+                float distance = (float) Math.sqrt(sum);
+
+                neighbors.add(new Neighbor(distance, label));
+            }
+            reader.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        // Sort by distance
+        neighbors.sort((n1, n2) -> Float.compare(n1.distance, n2.distance));
+
+        // Count labels
+        java.util.Map<String, Integer> labelCounts = new java.util.HashMap<>();
+        for (int i = 0; i < Math.min(MainActivity.K, neighbors.size()); i++) {
+            String label = neighbors.get(i).label;
+            labelCounts.put(label, labelCounts.getOrDefault(label, 0) + 1);
+        }
+
+        // Find most common label
+        String predictedLabel = "";
+        int maxCount = 0;
+        for (java.util.Map.Entry<String, Integer> entry : labelCounts.entrySet()) {
+            if (entry.getValue() > maxCount) {
+                maxCount = entry.getValue();
+                predictedLabel = entry.getKey();
+            }
+        }
+
+        return predictedLabel;
+    }
+
+    private String knnAcc(String feature) {
         class Neighbor {
             float distance;
             String label;
