@@ -430,7 +430,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             String[] selectedBssids = WifiBSSID.BSSID_ARRAY;
             Map<String, Integer> bssidMap = new LinkedHashMap<>(); // use linked map to maintain order
             for (String bssid : selectedBssids) {
-                bssidMap.put(bssid, 0);
+                bssidMap.put(bssid, -100); // initialize with a low value
             }
 
             for (ScanResult result : results) {
