@@ -395,6 +395,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 FileOutputStream fos = openFileOutput("acc_data.csv", Context.MODE_APPEND);
                 fos.write(featureLocal.getBytes());
                 fos.close();
+                Toast.makeText(MainActivity.this, "feature has been written", Toast.LENGTH_SHORT).show();
             } catch (Exception e) {
                 e.printStackTrace();
             }
