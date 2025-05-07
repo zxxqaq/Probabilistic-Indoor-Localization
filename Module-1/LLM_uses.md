@@ -553,4 +553,108 @@ Would you like me to also show a version where they animate slightly when you pr
 It would look super polished!
 
 ---
-## 2025 apr 28
+## 2025 may 4
+
+
+```
+    <!-- Cell 1 -->
+    <LinearLayout
+        android:orientation="vertical"
+        android:gravity="center"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:padding="20dp"
+        android:background="@drawable/border">
+
+        <TextView
+            android:id="@+id/cell1"
+            android:text="@string/cell_1"
+            android:textSize="20sp"
+            android:gravity="center"
+            android:layout_height="40dp"
+            android:layout_width="60dp"/>
+
+        <ImageView
+            android:id="@+id/stickMan1"
+            android:layout_width="40dp"
+            android:layout_height="60dp"
+            android:src="@drawable/img"
+            android:contentDescription="@string/stick_man_icon" />
+    </LinearLayout>
+
+```
+
+Set stick man to invisible by default.
+
+Answer:
+
+To set the `ImageView`s (stick men) to be **invisible by default**, you can add the following attribute to each of them:
+
+```xml
+android:visibility="invisible"
+```
+
+Here's how your modified `ImageView` elements should look (example shown for the first one):
+
+```xml
+<ImageView
+    android:id="@+id/stickMan1"
+    android:layout_width="40dp"
+    android:layout_height="60dp"
+    android:src="@drawable/img"
+    android:contentDescription="@string/stick_man_icon"
+    android:visibility="invisible" />
+```
+
+Apply this to all four `ImageView`s (`stickMan1`, `stickMan2`, `stickMan3`, `stickMan4`) so that none of them are visible when the layout is first loaded.
+
+Would you like to toggle their visibility based on user interaction or programmatically later in your code?
+
+---
+```
+switch (labelRss) {
+    case "cell1":
+
+        break;
+    case "cell3":
+        
+        break;
+    case "cell6":
+        
+        break;
+    case "cell8":
+        
+        break;
+    default:
+        break;
+}
+```
+
+turn the stick man visible and the cell linear view yellow
+
+Set it is in onclicklistener
+
+Answer:
+
+Thanks — since you're calling it inside an `OnClickListener`, you typically don’t have direct access to `this` as the context. Instead, you'll want to use the `View` passed to `onClick()` to get the context.
+
+### ✅ Here's the correct way inside an `OnClickListener`:
+
+```java
+yourView.setOnClickListener(new View.OnClickListener() {
+    @Override
+    public void onClick(View v) {
+        LinearLayout cell = findViewById(R.id.cell1);
+        Drawable yellowBorder = ContextCompat.getDrawable(v.getContext(), R.drawable.border_yellow);
+        cell.setBackground(yellowBorder);
+    }
+});
+```
+
+### Explanation:
+
+* `v.getContext()` gives the correct context from the clicked view.
+* `ContextCompat.getDrawable(...)` ensures compatibility across all API levels.
+
+Let me know if you’re updating different cells dynamically based on the click.
+
