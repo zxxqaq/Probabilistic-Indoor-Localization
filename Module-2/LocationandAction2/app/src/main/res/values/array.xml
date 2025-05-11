@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="cell_options">
+        <item>cell1</item>
+        <item>cell2</item>
+        <item>cell3</item>
+        <item>cell4</item>
+        <item>cell5</item>
+        <item>cell6</item>
+        <item>cell7</item>
+        <item>cell8</item>
+        <item>cell9</item>
+        <item>cell10</item>
+    </string-array>
+</resources>
