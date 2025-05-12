@@ -6,10 +6,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
-import android.hardware.Sensor;
-import android.hardware.SensorEvent;
-import android.hardware.SensorEventListener;
-import android.hardware.SensorManager;
 import android.net.wifi.ScanResult;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
@@ -33,22 +29,33 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.io.IOException;
+import java.util.function.Consumer;
 
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
 
 public class MainActivity extends AppCompatActivity {
     //    The wifi manager.
     private WifiManager wifiManager;
-    Button gather, scanIteration, scanFull;
+    Button gather, export, scanIteration, scanFull;
     Spinner cellSelector;
     ImageView stickMan, mapImage;
+    private final Map<String, Map<String, int[]>> bssidTables = new HashMap<>();
     private boolean gatheringRss = false;
     private String featureRss = "";
     private String currentLabel = "";
@@ -77,11 +84,17 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+        try {
+            loadOuiDatabase(getAssets().open("oui.txt"));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
 
         cellSelector = findViewById(R.id.cellSelector);
         stickMan = findViewById(R.id.stickManIcon);
         mapImage = findViewById(R.id.mapImage);
         gather = findViewById(R.id.gatherDataBtn);
+        export = findViewById(R.id.exportDataBtn);
         scanIteration = findViewById(R.id.scanBtnIteration);
         scanFull = findViewById(R.id.scanBtnFullRun);
 
@@ -115,7 +128,14 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 String selectedCell = cellSelector.getSelectedItem().toString();
-//                TODO
+                startRssGathering(selectedCell);
+            }
+        });
+
+        export.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                exportRssHistograms();
             }
         });
 
@@ -187,26 +207,72 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private int scaleRssiToIndex(int rssi) {
+        rssi = Math.max(-90, Math.min(-40, rssi)); // Clamp to [-90, -40]
+        return (int) ((rssi + 90) * 255.0 / 50.0);
+    }
+
+    private void exportRssHistograms() {
+        for (Map.Entry<String, Map<String, int[]>> bssidEntry : bssidTables.entrySet()) {
+            String bssid = bssidEntry.getKey();
+            Map<String, int[]> cellMap = bssidEntry.getValue();
+
+            String filename = "histogram_" + bssid.replace(":", "_") + ".csv";
+            try (FileOutputStream fos = openFileOutput(filename, Context.MODE_PRIVATE)) {
+                for (Map.Entry<String, int[]> cellEntry : cellMap.entrySet()) {
+                    String cellLabel = cellEntry.getKey();
+                    int[] histogram = cellEntry.getValue();
+
+                    int total = 0;
+                    for (int count : histogram) {
+                        total += count;
+                    }
+
+                    // Skip empty histograms
+                    if (total == 0) continue;
+
+                    StringBuilder line = new StringBuilder(cellLabel);
+                    for (int count : histogram) {
+                        float proportion = (float) count / total;
+                        line.append(",").append(String.format("%.6f", proportion)); // 6 decimal precision
+                    }
+                    line.append("\n");
+                    fos.write(line.toString().getBytes());
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+
+        Toast.makeText(this, "Normalized histograms exported", Toast.LENGTH_SHORT).show();
+    }
+
     private void saveRssFeature(List<ScanResult> results) {
         StringBuilder featureBuilder = new StringBuilder();
         if (!Objects.equals(currentRssLabel, "start")) {
             for (ScanResult result : results) {
-                featureBuilder
-                        .append(result.BSSID)
-                        .append(":")
-                        .append(result.level)
-                        .append(";");
+                String bssid = result.BSSID;
+                String ssid = result.SSID;
+                int rssi = result.level;
+                int index = scaleRssiToIndex(rssi);
+//                Vendor check to filter out mobile hotspots
+                String vendor = lookupVendorFromBssid(bssid);
+                Log.d("Vendor", "SSID: " + ssid + " BSSID: " + bssid + " vendor: " + vendor);
+                if (isLikelyMobileHotspot(vendor, ssid)) {
+                    Log.d("MobileHotspot", "Skipping mobile hotspot: " + ssid + " BSSID: " + bssid + " vendor: " + vendor);
+                    continue;
+                }
+                // Get or create the table for this BSSID
+                Map<String, int[]> cellTable = bssidTables.computeIfAbsent(bssid, k -> new HashMap<>());
+
+                // Get or create histogram for current cell
+                int[] histogram = cellTable.computeIfAbsent(currentRssLabel, k -> new int[256]);
+
+                // Increment count in histogram
+                histogram[index]++;
             }
-            // training data
-            String line = featureBuilder.toString() + currentRssLabel + "\n";
-            try {
-                FileOutputStream fos = openFileOutput("rss_data.csv", Context.MODE_APPEND);
-                fos.write(line.getBytes());
-                fos.close();
-                Toast.makeText(MainActivity.this, "feature has been written", Toast.LENGTH_SHORT).show();
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+
+            Toast.makeText(MainActivity.this, "RSS features added to memory", Toast.LENGTH_SHORT).show();
         } else {
             String[] selectedBssids = WifiBSSID.BSSID_ARRAY;
             Map<String, Integer> bssidMap = new LinkedHashMap<>(); // use linked map to maintain order
@@ -224,4 +290,56 @@ public class MainActivity extends AppCompatActivity {
             Log.d("FEATURE_RSS", "Collected featureRss: " + featureRss);
         }
     }
+
+    private final Map<String, String> ouiMap = new HashMap<>();
+
+    private void loadOuiDatabase(InputStream inputStream) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
+        String line;
+        while ((line = reader.readLine()) != null) {
+            line = line.trim();
+            if (line.contains("(base 16)")) {
+                // e.g. 286FB9     (base 16)		Nokia Shanghai Bell Co., Ltd.
+                String[] parts = line.split("\\(base 16\\)\\s+");
+                if (parts.length == 2) {
+                    String hex = parts[0].trim();  // 286FB9
+                    String vendor = parts[1].trim();  // Nokia Shanghai Bell Co., Ltd.
+
+                    if (hex.length() == 6) {
+                        String prefix = hex.substring(0, 2) + ":" + hex.substring(2, 4) + ":" + hex.substring(4, 6);
+                        ouiMap.put(prefix.toUpperCase(), vendor);
+                    }
+                }
+            }
+        }
+    }
+
+    private String lookupVendorFromBssid(String bssid) {
+        String prefix = bssid.toUpperCase().substring(0, 8); // e.g. "AC:CF:85"
+        return ouiMap.getOrDefault(prefix, "Unknown");
+    }
+
+    private boolean isLikelyMobileHotspot(String vendor, String ssid) {
+        vendor = vendor.toLowerCase();
+        ssid = ssid.toLowerCase();
+
+        String[] phoneBrands = {
+                "apple", "samsung", "huawei", "xiaomi", "oppo", "vivo", "google",
+                "realme", "oneplus", "lenovo", "honor", "zte", "meizu"
+        };
+        for (String brand : phoneBrands) {
+            if (vendor.contains(brand) || ssid.contains(brand)) {
+                return true;
+            }
+        }
+
+        // 额外启发式规则
+        if (ssid.contains("iphone") || ssid.contains("android") || ssid.contains("mobileap")) {
+            return true;
+        }
+
+        return false;
+    }
+
+
 }
