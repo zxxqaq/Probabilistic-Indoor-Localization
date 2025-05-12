@@ -16,7 +16,9 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
+import android.widget.AdapterView;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -41,42 +43,13 @@ import java.util.Map;
 import java.util.Objects;
 
 
-public class MainActivity extends AppCompatActivity implements SensorEventListener {
-    private static final int K = 10; // Number of neighbors to consider
-    /**
-     * The sensor manager object.
-     */
-    private SensorManager sensorManager;
-    /**
-     * The accelerometer.
-     */
-    private Sensor accelerometer;
-    /**
-     * The wifi manager.
-     */
+public class MainActivity extends AppCompatActivity {
+    //    The wifi manager.
     private WifiManager wifiManager;
-    /**
-     * Accelerometer x value
-     */
-    private float aX = 0;
-    /**
-     * Accelerometer y value
-     */
-    private float aY = 0;
-    /**
-     * Accelerometer z value
-     */
-    private float aZ = 0;
-    private TextView accPrediction;
-    Button gather, test;
+    Button gather, scanIteration, scanFull;
     Spinner cellSelector;
-    private boolean gathering = false;
+    ImageView stickMan, mapImage;
     private boolean gatheringRss = false;
-    private long gatherStartTime = 0;
-    private float maxX, maxY, maxZ;
-    private float minX, minY, minZ;
-    // For distinguishing mov/still
-    private String featureAcc = "";
     private String featureRss = "";
     private String currentLabel = "";
     private String currentRssLabel = "";
@@ -106,24 +79,13 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         });
 
         cellSelector = findViewById(R.id.cellSelector);
+        stickMan = findViewById(R.id.stickManIcon);
+        mapImage = findViewById(R.id.mapImage);
         gather = findViewById(R.id.gatherDataBtn);
-        test = findViewById(R.id.startTestingBtn);
+        scanIteration = findViewById(R.id.scanBtnIteration);
+        scanFull = findViewById(R.id.scanBtnFullRun);
 
-        // Set the sensor manager
-        sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
-
-        // if the default accelerometer exists
-        if (sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null) {
-            // set accelerometer
-            accelerometer = sensorManager
-                    .getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-            // register 'this' as a listener that updates values. Each time a sensor value changes,
-            // the method 'onSensorChanged()' is called.
-            sensorManager.registerListener(this, accelerometer,
-                    SensorManager.SENSOR_DELAY_NORMAL);
-        } else {
-            // No accelerometer!
-        }
+        stickManPosition positioner = new stickManPosition();
 
         // ask for permission to access the location (wifi scan)
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
@@ -135,18 +97,39 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         // Set the wifi manager
         wifiManager = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
 
+        cellSelector.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                String selectedCell = parent.getItemAtPosition(position).toString();
+                positioner.placeStickMan(selectedCell, stickMan, mapImage);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+                stickMan.setVisibility(View.INVISIBLE);
+            }
+        });
+
+
         gather.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 String selectedCell = cellSelector.getSelectedItem().toString();
-                startRssGathering(selectedCell);
+//                TODO
             }
         });
 
-        test.setOnClickListener(new View.OnClickListener() {
+        scanIteration.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                startPrediction();
+//                TODO
+            }
+        });
+
+        scanFull.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+//                TODO
             }
         });
     }
@@ -180,11 +163,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         }
     }
 
-    private void startPrediction() {
-        startGathering("start");
-        startRssGathering("start");
-    }
-
     private void startRssGathering(String label) {
         gatheringRss = true;
         currentRssLabel = label;
@@ -206,75 +184,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             }
         } else {
             Toast.makeText(MainActivity.this, "WiFi can no be used", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void startGathering(String label) {
-        gathering = true;
-        gatherStartTime = System.currentTimeMillis();
-        currentLabel = label;
-
-        maxX = maxY = maxZ = Float.NEGATIVE_INFINITY;
-        minX = minY = minZ = Float.POSITIVE_INFINITY;
-    }
-
-    @Override
-    public void onAccuracyChanged(Sensor sensor, int accuracy) {
-        // Do nothing.
-    }
-
-    @Override
-    public void onSensorChanged(SensorEvent event) {
-        // get the the x,y,z values of the accelerometer
-        aX = event.values[0];
-        aY = event.values[1];
-        aZ = event.values[2];
-
-        if (gathering) {
-            // Update max values
-            if (aX > maxX) maxX = aX;
-            if (aY > maxY) maxY = aY;
-            if (aZ > maxZ) maxZ = aZ;
-
-            // Update min values
-            if (aX < minX) minX = aX;
-            if (aY < minY) minY = aY;
-            if (aZ < minZ) minZ = aZ;
-
-            // Check if 5 seconds passed
-            if (System.currentTimeMillis() - gatherStartTime >= 5000) {
-                gathering = false;
-                saveFeature();
-            }
-        }
-    }
-
-    private void saveFeature() {
-        // Calculate max/min differences
-        float diffX = Math.abs(maxX - minX);
-        float diffY = Math.abs(maxY - minY);
-        float diffZ = Math.abs(maxZ - minZ);
-
-        // Save the feature to a CSV file. Format: "diffX,diffY,diffZ,label"
-        if (!Objects.equals(currentLabel, "start")) {
-            String featureLocal =
-                    diffX + "," +
-                            diffY + "," +
-                            diffZ + "," +
-                            currentLabel + "\n";
-            try {
-                FileOutputStream fos = openFileOutput("acc_data.csv", Context.MODE_APPEND);
-                fos.write(featureLocal.getBytes());
-                fos.close();
-                Toast.makeText(MainActivity.this, "feature has been written", Toast.LENGTH_SHORT).show();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        } else {
-            featureAcc =
-                    diffX + "," +
-                            diffY + "," +
-                            diffZ;
         }
     }
 
@@ -314,77 +223,5 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             featureRss = TextUtils.join(",", bssidMap.values());
             Log.d("FEATURE_RSS", "Collected featureRss: " + featureRss);
         }
-    }
-
-    private String knn(String feature, String filename, int dimensions) {
-        class Neighbor {
-            float distance;
-            String label;
-
-            Neighbor(float distance, String label) {
-                this.distance = distance;
-                this.label = label;
-            }
-        }
-
-        List<Neighbor> neighbors = new java.util.ArrayList<>();
-
-        try {
-            java.io.BufferedReader reader = new java.io.BufferedReader(
-                    new java.io.InputStreamReader(openFileInput(filename)));
-
-            String line;
-            String[] featureParts = feature.split(",");
-            if (featureParts.length != dimensions) return "";
-
-            float[] testValues = new float[dimensions];
-            for (int i = 0; i < dimensions; i++) {
-                testValues[i] = Float.parseFloat(featureParts[i]);
-            }
-
-            while ((line = reader.readLine()) != null) {
-                String[] parts = line.split(",");
-                if (parts.length != dimensions + 1) continue;
-
-                float[] trainValues = new float[dimensions];
-                for (int i = 0; i < dimensions; i++) {
-                    trainValues[i] = Float.parseFloat(parts[i]);
-                }
-                String label = parts[dimensions];
-
-                // Calculate Euclidean distance
-                float sum = 0;
-                for (int i = 0; i < dimensions; i++) {
-                    sum += Math.pow(trainValues[i] - testValues[i], 2);
-                }
-                float distance = (float) Math.sqrt(sum);
-
-                neighbors.add(new Neighbor(distance, label));
-            }
-            reader.close();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        // Sort by distance
-        neighbors.sort((n1, n2) -> Float.compare(n1.distance, n2.distance));
-
-        // Count labels
-        Map<String, Integer> labelCounts = new java.util.HashMap<>();
-        for (int i = 0; i < Math.min(MainActivity.K, neighbors.size()); i++) {
-            String label = neighbors.get(i).label;
-            labelCounts.put(label, labelCounts.getOrDefault(label, 0) + 1);
-        }
-
-        // Find most common label
-        String predictedLabel = "";
-        int maxCount = 0;
-        for (Map.Entry<String, Integer> entry : labelCounts.entrySet()) {
-            if (entry.getValue() > maxCount) {
-                maxCount = entry.getValue();
-                predictedLabel = entry.getKey();
-            }
-        }
-        return predictedLabel;
     }
 }

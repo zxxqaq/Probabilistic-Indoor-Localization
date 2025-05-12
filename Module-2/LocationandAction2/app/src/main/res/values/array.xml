@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="cell_options">
+        <item>none</item>
         <item>cell1</item>
         <item>cell2</item>
         <item>cell3</item>
