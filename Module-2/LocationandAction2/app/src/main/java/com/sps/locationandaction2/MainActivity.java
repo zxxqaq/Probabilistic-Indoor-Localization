@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.content.res.AssetManager;
 import android.net.wifi.ScanResult;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
@@ -32,27 +33,21 @@ import androidx.core.view.WindowInsetsCompat;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.io.IOException;
-import java.util.function.Consumer;
-
-import okhttp3.Call;
-import okhttp3.Callback;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
 
 public class MainActivity extends AppCompatActivity {
     //    The wifi manager.
     private WifiManager wifiManager;
-    Button gather, export, scanIteration, scanFull;
+    Button gather, logTables, export, scanIteration, scanFull;
     Spinner cellSelector;
     ImageView stickMan, mapImage;
     private final Map<String, Map<String, int[]>> bssidTables = new HashMap<>();
@@ -94,12 +89,14 @@ public class MainActivity extends AppCompatActivity {
         stickMan = findViewById(R.id.stickManIcon);
         mapImage = findViewById(R.id.mapImage);
         gather = findViewById(R.id.gatherDataBtn);
+        logTables = findViewById(R.id.logTablesBtn);
         export = findViewById(R.id.exportDataBtn);
         scanIteration = findViewById(R.id.scanBtnIteration);
         scanFull = findViewById(R.id.scanBtnFullRun);
 
         stickManPosition positioner = new stickManPosition();
-
+//        loadRssHistogramsFromAssets(); // Load histograms from assets 暂时还没有文件
+        loadRssHistogramsFromFiles(); // Load histograms from internal storage
         // ask for permission to access the location (wifi scan)
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -123,7 +120,6 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-
         gather.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -132,10 +128,35 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        logTables.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Log.d("HistogramInit", "Logging histogram tables in memory");
+                if (bssidTables.isEmpty()) {
+                    Log.w("HistogramInit", "bssidTables is empty!");
+                    return;
+                }
+                for (Map.Entry<String, Map<String, int[]>> bssidEntry : bssidTables.entrySet()) {
+                    String bssid = bssidEntry.getKey();
+                    Log.d("HistogramInit", "BSSID: " + bssid);
+                    for (Map.Entry<String, int[]> cellEntry : bssidEntry.getValue().entrySet()) {
+                        String cell = cellEntry.getKey();
+                        int[] hist = cellEntry.getValue();
+
+                        StringBuilder sb = new StringBuilder(cell);
+                        for (int count : hist) {
+                            sb.append(" ").append(count);
+                        }
+                        Log.d("HistogramInit", sb.toString());
+                    }
+                }
+            }
+        });
+
         export.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                exportRssHistograms();
+                exportRssHistogramsRaw();
             }
         });
 
@@ -212,7 +233,125 @@ public class MainActivity extends AppCompatActivity {
         return (int) ((rssi + 90) * 255.0 / 50.0);
     }
 
-    private void exportRssHistograms() {
+    private void loadRssHistogramsFromAssets() {
+        try {
+            AssetManager assetManager = getAssets();
+            String[] files = assetManager.list(""); // root of assets folder
+            Log.d("HistogramLoad", "Asset files: " + Arrays.toString(files));
+            if (files == null) return;
+
+            for (String filename : files) {
+                if (!filename.startsWith("histogram_") || !filename.endsWith(".csv")) continue;
+
+                InputStream is = assetManager.open(filename);
+                BufferedReader reader = new BufferedReader(new InputStreamReader(is));
+
+                String bssid = filename
+                        .replace("histogram_", "")
+                        .replace(".csv", "")
+                        .replace("_", ":");
+
+                Map<String, int[]> cellMap = new HashMap<>();
+
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    Log.d("HistogramLoad", "Read line: " + line);
+                    String[] parts = line.split(",");
+                    if (parts.length < 2) continue;
+
+                    String cellLabel = parts[0];
+                    int[] histogram = new int[256];
+
+                    for (int i = 1; i < parts.length && i <= 256; i++) {
+                        try {
+                            histogram[i - 1] = Integer.parseInt(parts[i]);
+                        } catch (NumberFormatException e) {
+                            histogram[i - 1] = 0;
+                        }
+                    }
+
+                    cellMap.put(cellLabel, histogram);
+                }
+
+                reader.close();
+                Log.d("HistogramLoad", "Parsed histogram file: " + filename + " → BSSID: " + bssid + ", Cells: " + cellMap.size());
+                bssidTables.put(bssid, cellMap);
+            }
+
+            Toast.makeText(this, "Loaded histograms from assets", Toast.LENGTH_SHORT).show();
+            Log.d("HistogramLoad", "Loaded histograms from assets");
+        } catch (IOException e) {
+            e.printStackTrace();
+            Toast.makeText(this, "Failed to load histograms", Toast.LENGTH_SHORT).show();
+            Log.e("HistogramLoad", "Failed to load histograms", e);
+        }
+    }
+
+    private void loadRssHistogramsFromFiles() {
+        File dir = getFilesDir(); // Gets internal storage directory for the app
+        File[] files = dir.listFiles();
+
+        Log.d("HistogramLoad", "Internal storage files: " + Arrays.toString(files));
+        if (files == null) {
+            Log.e("HistogramLoad", "No files found in internal storage");
+            return;
+        }
+
+        for (File file : files) {
+            String filename = file.getName();
+            if (!filename.startsWith("histogram_") || !filename.endsWith(".csv")) continue;
+
+            try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+                String bssid = filename
+                        .replace("histogram_", "")
+                        .replace(".csv", "")
+                        .replace("_", ":");
+
+                Map<String, int[]> cellMap = new HashMap<>();
+
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    String[] parts = line.split(",");
+                    if (parts.length < 2) continue;
+
+                    String cellLabel = parts[0];
+                    int[] histogram = new int[256];
+
+                    for (int i = 1; i < parts.length && i <= 256; i++) {
+                        try {
+                            histogram[i - 1] = Integer.parseInt(parts[i]);
+                        } catch (NumberFormatException e) {
+                            histogram[i - 1] = 0;
+                        }
+                    }
+
+                    cellMap.put(cellLabel, histogram);
+                }
+
+                bssidTables.put(bssid, cellMap);
+//                for (String cell : cellMap.keySet()) {
+//                    Log.d("HistogramLoad", "BSSID: " + bssid + ", Cell: " + cell + ", Values: " + Arrays.toString(cellMap.get(cell)));
+//                }
+                Log.d("HistogramLoad", "BSSID: " + bssid);
+                for (String cell : cellMap.keySet()) {
+                    int[] hist = cellMap.get(cell);
+                    StringBuilder sb = new StringBuilder(cell);
+                    for (int count : hist) {
+                        sb.append(" ").append(count);
+                    }
+                    Log.d("HistogramLoad", sb.toString());
+                }
+
+            } catch (IOException e) {
+                Log.e("HistogramLoad", "Failed to read: " + filename, e);
+            }
+        }
+
+        Toast.makeText(this, "Loaded histograms from internal storage", Toast.LENGTH_SHORT).show();
+    }
+
+    // Export histograms as normalized proportions 这个收集完了之后再把所有表normalize
+    private void exportRssHistogramsNormalized() {
         for (Map.Entry<String, Map<String, int[]>> bssidEntry : bssidTables.entrySet()) {
             String bssid = bssidEntry.getKey();
             Map<String, int[]> cellMap = bssidEntry.getValue();
@@ -247,6 +386,39 @@ public class MainActivity extends AppCompatActivity {
         Toast.makeText(this, "Normalized histograms exported", Toast.LENGTH_SHORT).show();
     }
 
+    // Export histograms as raw counts
+    private void exportRssHistogramsRaw() {
+        Log.d("HistogramExport", "Exporting histograms as raw counts");
+        if (bssidTables.isEmpty()) {
+            Toast.makeText(this, "No histograms to export", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        for (Map.Entry<String, Map<String, int[]>> bssidEntry : bssidTables.entrySet()) {
+            String bssid = bssidEntry.getKey();
+            Map<String, int[]> cellMap = bssidEntry.getValue();
+
+            String filename = "histogram_" + bssid.replace(":", "_") + ".csv";
+            try (FileOutputStream fos = openFileOutput(filename, Context.MODE_PRIVATE)) {
+                for (Map.Entry<String, int[]> cellEntry : cellMap.entrySet()) {
+                    String cellLabel = cellEntry.getKey();
+                    int[] histogram = cellEntry.getValue();
+
+                    StringBuilder line = new StringBuilder(cellLabel);
+                    for (int count : histogram) {
+                        line.append(",").append(count);
+                    }
+                    line.append("\n");
+                    fos.write(line.toString().getBytes());
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+
+        Toast.makeText(this, "Histograms exported (raw counts)", Toast.LENGTH_SHORT).show();
+    }
+
+
     private void saveRssFeature(List<ScanResult> results) {
         StringBuilder featureBuilder = new StringBuilder();
         if (!Objects.equals(currentRssLabel, "start")) {
@@ -274,20 +446,7 @@ public class MainActivity extends AppCompatActivity {
 
             Toast.makeText(MainActivity.this, "RSS features added to memory", Toast.LENGTH_SHORT).show();
         } else {
-            String[] selectedBssids = WifiBSSID.BSSID_ARRAY;
-            Map<String, Integer> bssidMap = new LinkedHashMap<>(); // use linked map to maintain order
-            for (String bssid : selectedBssids) {
-                bssidMap.put(bssid, -100); // initialize with a low value
-            }
-
-            for (ScanResult result : results) {
-                if (bssidMap.containsKey(result.BSSID)) {
-                    bssidMap.put(result.BSSID, result.level);
-                }
-            }
-
-            featureRss = TextUtils.join(",", bssidMap.values());
-            Log.d("FEATURE_RSS", "Collected featureRss: " + featureRss);
+//            TODO
         }
     }
 
