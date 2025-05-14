@@ -421,12 +421,15 @@ public class MainActivity extends AppCompatActivity {
 
     private void saveRssFeature(List<ScanResult> results) {
         StringBuilder featureBuilder = new StringBuilder();
+
         if (!Objects.equals(currentRssLabel, "start")) {
+
             for (ScanResult result : results) {
                 String bssid = result.BSSID;
                 String ssid = result.SSID;
                 int rssi = result.level;
                 int index = scaleRssiToIndex(rssi);
+
 //                Vendor check to filter out mobile hotspots
                 String vendor = lookupVendorFromBssid(bssid);
                 Log.d("Vendor", "SSID: " + ssid + " BSSID: " + bssid + " vendor: " + vendor);
@@ -434,6 +437,7 @@ public class MainActivity extends AppCompatActivity {
                     Log.d("MobileHotspot", "Skipping mobile hotspot: " + ssid + " BSSID: " + bssid + " vendor: " + vendor);
                     continue;
                 }
+
                 // Get or create the table for this BSSID
                 Map<String, int[]> cellTable = bssidTables.computeIfAbsent(bssid, k -> new HashMap<>());
 
