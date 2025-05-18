@@ -171,8 +171,7 @@ public class MainActivity extends AppCompatActivity {
             public void onClick(View v) {
                 startRssGathering("start");
                 if (!gatheringRss){
-                    posteriorMap = bayes.caculatePosterior(pmf, scanResultMap, priorMap);
-                    String cell = bayes.getMostProbableCell(posteriorMap);
+                    String cell = bayes.selectCell(pmf, scanResultMap, priorMap);
                     // TODO: show the selected cell on the map
                 }
 

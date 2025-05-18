@@ -12,64 +12,112 @@ public class Bayes {
         return cellMap;
     }
 
-    public Map<String, Float> caculatePosterior(Map<String, Map<String, Map<Integer, Float>>> pmf, Map<String, Integer> scanResultMap, Map<String, Float> proiorMap) {
-        Map<String, Float> posteriorMap = new HashMap<>();
+    public Map<String, Integer> voteMap() {
+        Map<String, Integer> voteMap = new HashMap<>();
+        for (int i = 1; i <= 10; i++) {
+            voteMap.put("cell" + i, 0);
+        }
+        return voteMap;
+    }
 
-        for (String cell : proiorMap.keySet()) { // Iterate over each cell
-            float sumProb = 0f;
-            int count = 0;
-            float prob = 0f;
+    public Map<String, Float> getPosterior(Map<String, Map<Integer, Float>> ap, int rssi, Map<String, Float> priorMap) {
+        Map<String, Float> result = new HashMap<>();
 
-            for (Map.Entry<String, Integer> entry : scanResultMap.entrySet()) {
-                String bssid = entry.getKey();
-                int rssi = entry.getValue();
-
-                Map<String, Map<Integer, Float>> ap = pmf.get(bssid);
-                if (ap == null) {
-                    continue; // only focus on selected feature APs
+        for (String cell: priorMap.keySet()){
+            Map<Integer, Float> cellRow = ap.get(cell);
+            if (cellRow == null){
+                result.put(cell, 0f);
+            }else {
+                Float prob = cellRow.get(rssi);
+                if (prob == null) {
+                    result.put(cell, 0f);
+                } else {
+                    result.put(cell, prob * priorMap.get(cell));
                 }
-
-                Map<Integer, Float> cellProb = ap.get(cell);
-                if (cellProb == null) {
-                    prob = 0f;
-                }else {
-                    prob = cellProb.get(rssi);
-                }
-
-                sumProb += prob;
-                count++;
             }
-            float avgProb = (count > 0) ? sumProb / count : 0f;
-            posteriorMap.put(cell, avgProb * proiorMap.get(cell));
         }
 
-        // Normalize the posterior probabilities
+        // Normalize the result
         float totalProb = 0f;
-        for (float value : posteriorMap.values()) {
+        for (float value : result.values()) {
             totalProb += value;
         }
         if (totalProb > 0) {
-            for (String cell : posteriorMap.keySet()) {
-                float normalizedProb = posteriorMap.get(cell) / totalProb;
-                posteriorMap.put(cell, normalizedProb);
+            for (String cell : result.keySet()) {
+                float normalizedProb = result.get(cell) / totalProb;
+                result.put(cell, normalizedProb);
             }
         }
 
-        return posteriorMap;
-
+        return result;
     }
 
-    public String getMostProbableCell(Map<String, Float> posteriorMap) {
-        String mostProbableCell = null;
-        float maxProb = -1f;
 
-        for (Map.Entry<String, Float> entry : posteriorMap.entrySet()) {
-            if (entry.getValue() > maxProb) {
-                maxProb = entry.getValue();
-                mostProbableCell = entry.getKey();
+    public String voteForCells(Map<String, Map<String, Float>> ap) {
+        Map<String, Integer> voteMap = voteMap();
+        for (Map.Entry<String, Map<String, Float>> entry : ap.entrySet()) {
+            Map<String, Float> cellProbs = entry.getValue();
+
+            String bestCell = null;
+            float bestProb = -1f;
+
+            for (Map.Entry<String, Float> cellEntry : cellProbs.entrySet()) {
+                String cell = cellEntry.getKey();
+                float prob = cellEntry.getValue();
+
+                if (prob > bestProb) {
+                    bestProb = prob;
+                    bestCell = cell;
+                }
+            }
+            if (bestCell != null) {
+                int currentVote = voteMap.getOrDefault(bestCell,0);
+                voteMap.put(bestCell, currentVote + 1);
             }
         }
 
-        return mostProbableCell;
+        // return the cell with the most votes
+        String finalCell = null;
+        int maxVotes = -1;
+        for (Map.Entry<String, Integer> entry : voteMap.entrySet()) {
+            String cell = entry.getKey();
+            int votes = entry.getValue();
+
+            if (votes > maxVotes) {
+                maxVotes = votes;
+                finalCell = cell;
+            }
+        }
+
+        return finalCell;
+    }
+
+
+    public String selectCell(Map<String, Map<String, Map<Integer, Float>>> pmf, Map<String, Integer> scanResultMap, Map<String, Float> proiorMap) {
+        Map<String, Integer> filteredScanResultMap = filterScanResult(scanResultMap, pmf); // get intersection of scanResultMap and pmf
+        Map<String, Map<String, Float>> ap = new HashMap<>(); // (ap1: cell prob table, ap2: cell prob table)
+
+        for (Map.Entry<String, Integer> entry : filteredScanResultMap.entrySet()) {
+            String bssid = entry.getKey();
+            int rssi = entry.getValue();
+            // intermediate result: posterior table for each AP
+            ap.put(bssid, getPosterior(pmf.get(bssid), rssi, proiorMap));
+        }
+        return voteForCells(ap);
+    }
+
+    public Map<String, Integer> filterScanResult(Map<String, Integer> scanResultMap, Map<String, Map<String, Map<Integer, Float>>> pmf) {
+        Map<String, Integer> filteredScanResultMap = new HashMap<>();
+        for (Map.Entry<String, Integer> entry : scanResultMap.entrySet()) {
+            String bssid = entry.getKey();
+            int rssi = entry.getValue();
+
+            Map<String, Map<Integer, Float>> ap = pmf.get(bssid);
+            if (ap != null) {
+                filteredScanResultMap.put(bssid, rssi);
+            }
+        }
+
+        return filteredScanResultMap;
     }
 }
