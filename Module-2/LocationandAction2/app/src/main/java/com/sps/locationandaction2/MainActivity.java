@@ -60,6 +60,7 @@ public class MainActivity extends AppCompatActivity {
     private Map<String, Map<String, Map<Integer, Float>>> pmf = new HashMap<>();
     private Map<String, Integer> scanResultMap = new HashMap<>();
     private final List<String> testResults = new ArrayList<>();
+    private String selectedCell = "";
 
     private final BroadcastReceiver wifiReceiver = new BroadcastReceiver() {
 
@@ -70,6 +71,14 @@ public class MainActivity extends AppCompatActivity {
             saveRssFeature(results);
             gatheringRss = false;
             unregisterReceiver(this);
+            Log.d("Gathering", "Gathering done");
+
+            if (Objects.equals(currentRssLabel, "start")) {
+                Log.d("Bayes", "start bayes");
+                String selectCell = bayes.selectCell(pmf, scanResultMap, priorMap);
+                Log.d("Bayes", "Predicted cell: " + selectCell);
+                saveTestResult(selectCell); // save test data and export them for report analysis
+            }
         }
     };
 
@@ -179,12 +188,12 @@ public class MainActivity extends AppCompatActivity {
         scanFull.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                Log.d("Gathering", "Click gather btn");
                 startRssGathering("start");
-                if (!gatheringRss){
-                    String cell = bayes.selectCell(pmf, scanResultMap, priorMap);
-                    saveTestResult(cell); // save test data and export them for report analysis
-                    // TODO: show the selected cell on the map
-                }
+
+                // TODO: show the selected cell on the map (String selectedCell)
+                // 但是这里有另外一个问题，selectedCell在onReceive回调函数里被赋值，这个函数是异步的
+                // 但是我们在这里已经马上开始show ui，所以此时调用selectedCell的值是空的
             }
         });
     }
@@ -257,7 +266,7 @@ public class MainActivity extends AppCompatActivity {
         gatheringRss = true;
         currentRssLabel = label;
 
-        Log.d("RSSGather", "Gathering data for: " + label);
+//        Log.d("RSSGather", "Gathering data for: " + label);
 
         if (wifiManager != null) {
             // when wifi scan is done and can get data from `getScanResults()`
