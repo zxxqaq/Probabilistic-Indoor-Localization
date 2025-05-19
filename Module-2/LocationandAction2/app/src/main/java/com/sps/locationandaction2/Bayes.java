@@ -1,5 +1,7 @@
 package com.sps.locationandaction2;
 
+import android.util.Log;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -75,6 +77,8 @@ public class Bayes {
                 voteMap.put(bestCell, currentVote + 1);
             }
         }
+
+        Log.d("Bayes", "Vote Map: " + voteMap.toString());
 
         // return the cell with the most votes
         String finalCell = null;
