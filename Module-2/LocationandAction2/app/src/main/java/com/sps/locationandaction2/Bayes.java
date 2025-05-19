@@ -26,7 +26,7 @@ public class Bayes {
         for (String cell: priorMap.keySet()){
             Map<Integer, Float> cellRow = ap.get(cell);
             if (cellRow == null){
-                result.put(cell, 0f);
+                result.put(cell, 0f); // no cell in this AP
             }else {
                 Float prob = cellRow.get(rssi);
                 if (prob == null) {
