@@ -37,6 +37,7 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -56,9 +57,9 @@ public class MainActivity extends AppCompatActivity {
     private String currentRssLabel = "";
     private final Bayes bayes = new Bayes();
     private Map<String, Float> priorMap = bayes.priorMap();
-    private Map<String, Float> posteriorMap = new HashMap<>();
     private Map<String, Map<String, Map<Integer, Float>>> pmf = new HashMap<>();
     private Map<String, Integer> scanResultMap = new HashMap<>();
+    private final List<String> testResults = new ArrayList<>();
 
     private final BroadcastReceiver wifiReceiver = new BroadcastReceiver() {
 
@@ -162,18 +163,15 @@ public class MainActivity extends AppCompatActivity {
         export.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                exportRssHistogramsRaw();
+//                exportRssHistogramsRaw();
+                exportTestResults();
             }
         });
 
         scanIteration.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                startRssGathering("start");
-                if (!gatheringRss){
-                    String cell = bayes.selectCell(pmf, scanResultMap, priorMap);
-                    // TODO: show the selected cell on the map
-                }
+                // TODO
 
             }
         });
@@ -181,9 +179,46 @@ public class MainActivity extends AppCompatActivity {
         scanFull.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-//                TODO
+                startRssGathering("start");
+                if (!gatheringRss){
+                    String cell = bayes.selectCell(pmf, scanResultMap, priorMap);
+                    saveTestResult(cell); // save test data and export them for report analysis
+                    // TODO: show the selected cell on the map
+                }
             }
         });
+    }
+
+    private void exportTestResults() {
+        if (testResults.isEmpty()) {
+            Log.d("TestExport", "No test results to export");
+            return;
+        }
+
+        String filename = "test_results.csv";
+
+        try (FileOutputStream fos = openFileOutput(filename, Context.MODE_PRIVATE)) {
+            for (String line : testResults) {
+                fos.write((line + "\n").getBytes());
+            }
+            Log.d("TestExport", "Exported test results to " + filename);
+        } catch (IOException e) {
+            e.printStackTrace();
+            Log.d("TestExport", "Export failed");
+        }
+    }
+
+    private void saveTestResult(String cell) {
+        StringBuilder line = new StringBuilder();
+        line.append(cell); // predicted cell
+
+        for (Map.Entry<String, Integer> entry : scanResultMap.entrySet()) {
+            line.append(",").append(entry.getKey()).append(":").append(entry.getValue());
+        }
+
+        testResults.add(line.toString());
+
+        Log.d("TestResult", "Saved test result: " + line);
     }
 
     private void copyAllAssetsToLocal() {
