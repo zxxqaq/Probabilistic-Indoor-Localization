@@ -54,7 +54,8 @@ public class Bayes {
 
 
     public String voteForCells(Map<String, Map<String, Float>> ap) {
-        Map<String, Integer> voteMap = voteMap();
+        Map<String, Float> weightedVotes = new HashMap<>(); // (cell: weighted vote)
+
         for (Map.Entry<String, Map<String, Float>> entry : ap.entrySet()) {
             Map<String, Float> cellProbs = entry.getValue();
 
@@ -70,22 +71,20 @@ public class Bayes {
                     bestCell = cell;
                 }
             }
+
             if (bestCell != null) {
-                int currentVote = voteMap.getOrDefault(bestCell,0);
-                voteMap.put(bestCell, currentVote + 1);
+                float prev = weightedVotes.getOrDefault(bestCell, 0f);
+                weightedVotes.put(bestCell, prev + bestProb);
             }
         }
 
-        // return the cell with the most votes
+        // return the cell with the highest weighted votes
         String finalCell = null;
-        int maxVotes = -1;
-        for (Map.Entry<String, Integer> entry : voteMap.entrySet()) {
-            String cell = entry.getKey();
-            int votes = entry.getValue();
-
-            if (votes > maxVotes) {
-                maxVotes = votes;
-                finalCell = cell;
+        float maxScore = -1f;
+        for (Map.Entry<String, Float> entry : weightedVotes.entrySet()) {
+            if (entry.getValue() > maxScore) {
+                maxScore = entry.getValue();
+                finalCell = entry.getKey();
             }
         }
 
