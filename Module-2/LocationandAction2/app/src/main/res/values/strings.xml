@@ -9,10 +9,6 @@
     <string name="start_testing_iteration">Scan - one iteration</string>
     <string name="start_testing">Scan - full run</string>
     <string name="Initial_belief">Initial belief</string>
-    <string name="cell_1">C1</string>
-    <string name="cell_3">C3</string>
-    <string name="cell_6">C6</string>
-    <string name="cell_8">C8</string>
     <string name="activity_initial">Try START!</string>
     <string name="activity_gathering">GATHERING</string>
     <string name="value_zero">0.0</string>

@@ -45,8 +45,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+interface OnSelectCellReadyListener {
+    void onSelectCellReady(String selectCell);
+}
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements OnSelectCellReadyListener {
     //    The wifi manager.
     private WifiManager wifiManager;
     Button gather, logTables, export, scanIteration, scanFull;
@@ -60,11 +63,21 @@ public class MainActivity extends AppCompatActivity {
     private Map<String, Map<String, Map<Integer, Float>>> pmf = new HashMap<>();
     private Map<String, Integer> scanResultMap = new HashMap<>();
     private final List<String> testResults = new ArrayList<>();
-    private String selectedCell = "";
+    private stickManPosition positioner = new stickManPosition();
 
-    private final BroadcastReceiver wifiReceiver = new BroadcastReceiver() {
+    public class WifiReceiver extends BroadcastReceiver {
 
-        @RequiresPermission(allOf = {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_WIFI_STATE, Manifest.permission.CHANGE_WIFI_STATE, Manifest.permission.ACCESS_COARSE_LOCATION})
+        private OnSelectCellReadyListener listener;
+
+        public void setOnSelectCellReadyListener(OnSelectCellReadyListener listener) {
+            this.listener = listener;
+        }
+
+        @RequiresPermission(allOf = {
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_WIFI_STATE,
+                Manifest.permission.CHANGE_WIFI_STATE,
+                Manifest.permission.ACCESS_COARSE_LOCATION})
         @Override
         public void onReceive(Context context, Intent intent) {
             List<ScanResult> results = wifiManager.getScanResults();
@@ -77,10 +90,20 @@ public class MainActivity extends AppCompatActivity {
                 Log.d("Bayes", "start bayes");
                 String selectCell = bayes.selectCell(pmf, scanResultMap, priorMap);
                 Log.d("Bayes", "Predicted cell: " + selectCell);
-                saveTestResult(selectCell); // save test data and export them for report analysis
+                saveTestResult(selectCell);
+
+                if (listener != null) {
+                    listener.onSelectCellReady(selectCell);
+                }
             }
         }
-    };
+    }
+    private WifiReceiver wifiReceiver = new WifiReceiver();
+    @Override
+    public void onSelectCellReady(String selectCell) {
+        // 这里执行UI更新代码，比如
+        positioner.placeStickMan(selectCell, stickMan, mapImage);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -99,6 +122,7 @@ public class MainActivity extends AppCompatActivity {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+        wifiReceiver.setOnSelectCellReadyListener(this);
 
         cellSelector = findViewById(R.id.cellSelector);
         stickMan = findViewById(R.id.stickManIcon);
@@ -109,9 +133,7 @@ public class MainActivity extends AppCompatActivity {
         scanIteration = findViewById(R.id.scanBtnIteration);
         scanFull = findViewById(R.id.scanBtnFullRun);
 
-        stickManPosition positioner = new stickManPosition();
         pmf = PMFLoader.loadAllPMFs(this);
-
 
         // ask for permission to access the location (wifi scan)
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
@@ -126,8 +148,8 @@ public class MainActivity extends AppCompatActivity {
         cellSelector.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                String selectedCell = parent.getItemAtPosition(position).toString();
-                positioner.placeStickMan(selectedCell, stickMan, mapImage);
+                String cellOption = parent.getItemAtPosition(position).toString();
+                positioner.placeStickMan(cellOption, stickMan, mapImage);
             }
 
             @Override
@@ -139,8 +161,8 @@ public class MainActivity extends AppCompatActivity {
         gather.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String selectedCell = cellSelector.getSelectedItem().toString();
-                startRssGathering(selectedCell);
+                String cellOption = cellSelector.getSelectedItem().toString();
+                startRssGathering(cellOption);
             }
         });
 
@@ -190,10 +212,6 @@ public class MainActivity extends AppCompatActivity {
             public void onClick(View v) {
                 Log.d("Gathering", "Click gather btn");
                 startRssGathering("start");
-
-                // TODO: show the selected cell on the map (String selectedCell)
-                // 但是这里有另外一个问题，selectedCell在onReceive回调函数里被赋值，这个函数是异步的
-                // 但是我们在这里已经马上开始show ui，所以此时调用selectedCell的值是空的
             }
         });
     }
