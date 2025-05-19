@@ -3,6 +3,7 @@ import pandas as pd
 import filter_repeat
 import shutil
 import gaussian
+import pmf
 
 def filter_out_oneline(source_folder, target_folder):
     """
@@ -129,12 +130,16 @@ def main():
 
 
 if __name__ == "__main__":
-    csv_file = "/Users/xianzhang/Documents/sps/data_trim_one_and_two_line/histogram_1c_28_af_61_df_00.csv"
-    param_file = "gaussian_parameters.txt"
-    plot_folder = "/Users/xianzhang/Documents/sps/plot"
+    pmf.batch_convert_histograms_to_pmfs("/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/data", "/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/pmf")
+    # pmf.convert_histogram_to_pmf("/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/data/histogram_1c_28_af_61_df_01.csv", "/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/pmf")
+    # pmf.plot_pmf_from_file("/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/pmf/histogram_1c_28_af_61_df_01.csv",1)
 
-    gaussian.extract_gaussian_parameters(csv_file, param_file)
-    gaussian.plot_gaussian_fit(csv_file, plot_folder)
+    # csv_file = "/Users/xianzhang/Documents/sps/data_trim_one_and_two_line/histogram_1c_28_af_61_df_00.csv"
+    # param_file = "gaussian_parameters.txt"
+    # plot_folder = "/Users/xianzhang/Documents/sps/plot"
+    #
+    # gaussian.extract_gaussian_parameters(csv_file, param_file)
+    # gaussian.plot_gaussian_fit(csv_file, plot_folder)
 
 
 
