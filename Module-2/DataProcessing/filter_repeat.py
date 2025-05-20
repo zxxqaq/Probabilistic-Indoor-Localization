@@ -3,8 +3,8 @@ import pandas as pd
 import numpy as np
 from collections import defaultdict
 
-INPUT_DIR = "/Users/xianzhang/Documents/sps/data"
-OUTPUT_DIR = "/Users/xianzhang/Documents/sps/data_filter"
+INPUT_DIR = "/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/data"
+OUTPUT_DIR = "/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/data_filter"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 SIMILARITY_THRESHOLD = 10  # 每行差值平均不超过10才视为相似
@@ -44,6 +44,9 @@ def filter_repeated_SSID():
     processed_files = set()
 
     for i, (fname_i, bssid_i, prefix_i) in enumerate(all_files):
+        df_check = pd.read_csv(os.path.join(INPUT_DIR, fname_i), header=None)
+        cells_check = set(df_check.iloc[:, 0])
+
         if fname_i in processed_files:
             continue
 
@@ -53,14 +56,24 @@ def filter_repeated_SSID():
         processed_files.add(fname_i)
 
         # 尝试与后续文件比较内容相似性
+        # 三重判断：prefix 相同、cell 集合相同、内容相似
         for j in range(i + 1, len(all_files)):
             fname_j, bssid_j, prefix_j = all_files[j]
-            if prefix_j != prefix_i or fname_j in processed_files:
+            if fname_j in processed_files or prefix_j != prefix_i:
                 continue
 
             path_j = os.path.join(INPUT_DIR, fname_j)
             mat_j = load_file_matrix(path_j)
 
+            # 判断是否包含相同 cell 标签（第一列）
+            df_i = pd.read_csv(path_i, header=None)
+            df_j = pd.read_csv(path_j, header=None)
+            cells_i = set(df_i.iloc[:, 0])
+            cells_j = set(df_j.iloc[:, 0])
+            if cells_i != cells_j:
+                continue
+
+            # 判断是否相似（每行均值差不大）
             if is_similar(mat_i, mat_j):
                 group.append((fname_j, bssid_j, mat_j))
                 processed_files.add(fname_j)

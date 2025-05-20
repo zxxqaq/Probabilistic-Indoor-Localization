@@ -4,6 +4,8 @@ import filter_repeat
 import shutil
 import gaussian
 import pmf
+import test
+
 
 def filter_out_oneline(source_folder, target_folder):
     """
@@ -104,7 +106,7 @@ def merge_histogram_folders(folder1, folder2, output_folder):
 
 def main():
     # 设置包含 histogram CSV 文件的文件夹路径
-    folder_path = "/Users/xianzhang/Documents/sps/data_timeslot"  # ← 这里改成你的文件夹路径
+    folder_path = "/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/data"  # ← 这里改成你的文件夹路径
 
     # 初始化 cell 计数字典
     cell_counts = {f"cell{i}": 0 for i in range(1, 11)}  # cell1 到 cell10
@@ -130,21 +132,9 @@ def main():
 
 
 if __name__ == "__main__":
-    pmf.batch_convert_histograms_to_pmfs("/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/data", "/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/pmf")
-    # pmf.convert_histogram_to_pmf("/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/data/histogram_1c_28_af_61_df_01.csv", "/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/pmf")
-    # pmf.plot_pmf_from_file("/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/pmf/histogram_1c_28_af_61_df_01.csv",1)
+    result = test.compute_per_cell_accuracy("/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/test_data/test_results_filter_alg_simulate.csv")
+    print(result)
 
-    # csv_file = "/Users/xianzhang/Documents/sps/data_trim_one_and_two_line/histogram_1c_28_af_61_df_00.csv"
-    # param_file = "gaussian_parameters.txt"
-    # plot_folder = "/Users/xianzhang/Documents/sps/plot"
-    #
-    # gaussian.extract_gaussian_parameters(csv_file, param_file)
-    # gaussian.plot_gaussian_fit(csv_file, plot_folder)
-
-
-
-    # filter_out_oneline("/Users/xianzhang/Documents/sps/data_filter", "/Users/xianzhang/Documents/sps/data_trim_oneline")
     # filter_repeat.filter_repeated_SSID()
-    # merge_histogram_folders("/Users/xianzhang/Documents/sps/data_timeslot", "/Users/xianzhang/Documents/sps/data_timeslot3", "/Users/xianzhang/Documents/sps/data")
-    # main()
-    # merge_histogram_files("/Users/xianzhang/Desktop/untitled folder", "/Users/xianzhang/Documents/sps/data_timeslot1")
+    # pmf.batch_convert_histograms_to_pmfs("/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/data_filter",
+    #                                      "/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/pmf_filter")
