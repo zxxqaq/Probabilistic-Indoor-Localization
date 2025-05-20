@@ -155,7 +155,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
         cellSelector.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                String cellOption = parent.getItemAtPosition(position).toString();
+                cellOption = parent.getItemAtPosition(position).toString();
                 positioner.placeStickMan(cellOption, stickMan, mapImage);
             }
 
@@ -229,7 +229,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
             return;
         }
 
-        String filename = "test_results.csv";
+        String filename = "test_results_filter.csv";
 
         try (FileOutputStream fos = openFileOutput(filename, Context.MODE_PRIVATE)) {
             for (String line : testResults) {
@@ -259,8 +259,8 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
 
     private void copyAllAssetsToLocal() {
         try {
-            String assetSubfolder = "pmf";
-            String[] assetFiles = getAssets().list(assetSubfolder);  // list files under assets/data/
+            String assetSubfolder = "pmf_filter";
+            String[] assetFiles = getAssets().list(assetSubfolder);  // list files under assets/pmf/
 
             if (assetFiles != null) {
                 for (String filename : assetFiles) {
