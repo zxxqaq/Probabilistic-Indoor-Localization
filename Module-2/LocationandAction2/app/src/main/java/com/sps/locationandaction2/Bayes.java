@@ -33,11 +33,28 @@ public class Bayes {
                 result.put(cell, 0f); // no cell in this AP
             }else {
                 Float prob = cellRow.get(rssi);
-                if (prob == null) {
-                    result.put(cell, 0f);
-                } else {
-                    result.put(cell, prob * priorMap.get(cell));
+                if (prob == null || prob == 0f) {
+                    boolean found = false;
+                    for (int offset = 1; offset <= 5; offset++) {
+                        Float forward = cellRow.get(rssi + offset);
+                        if (forward != null && forward > 0f) {
+                            prob = forward;
+                            found = true;
+                            break;
+                        }
+                        Float backward = cellRow.get(rssi - offset);
+                        if (backward != null && backward > 0f) {
+                            prob = backward;
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found) {
+                        result.put(cell, 0f);
+                        continue;
+                    }
                 }
+                result.put(cell, prob * priorMap.get(cell));
             }
         }
 
