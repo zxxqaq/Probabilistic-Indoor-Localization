@@ -64,6 +64,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
     private Map<String, Integer> scanResultMap = new HashMap<>();
     private final List<String> testResults = new ArrayList<>();
     private stickManPosition positioner = new stickManPosition();
+    private String cellOption = "";
 
     public class WifiReceiver extends BroadcastReceiver {
 
@@ -167,7 +168,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
         gather.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String cellOption = cellSelector.getSelectedItem().toString();
+                cellOption = cellSelector.getSelectedItem().toString();
                 startRssGathering(cellOption);
             }
         });
@@ -243,6 +244,8 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
 
     private void saveTestResult(String cell) {
         StringBuilder line = new StringBuilder();
+        line.append(cellOption); // correct cell
+        line.append(",");
         line.append(cell); // predicted cell
 
         for (Map.Entry<String, Integer> entry : scanResultMap.entrySet()) {
