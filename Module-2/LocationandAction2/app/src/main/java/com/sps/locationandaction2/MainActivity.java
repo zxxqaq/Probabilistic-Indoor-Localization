@@ -96,7 +96,6 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
                 }else {
                     Log.d("Bayes", "Predicted cell: " + selectCell);
                     saveTestResult(selectCell);
-
                     if (listener != null) {
                         listener.onSelectCellReady(selectCell);
                     }
@@ -209,7 +208,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
         scanIteration.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                // TODO
+                startSimulation("test_results.csv");
 
             }
         });
@@ -223,13 +222,68 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
         });
     }
 
+    private void startSimulation(String filename){
+        try {
+            InputStream inputStream = getAssets().open(filename);
+            BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                String[] tokens = line.split(",");
+                if (tokens.length < 3) continue;
+
+                String correctCell = tokens[0];
+                scanResultMap.clear();
+
+                for (int i = 2; i < tokens.length; i++) {
+                    String entry = tokens[i];
+                    int lastColon = entry.lastIndexOf(':');
+                    if (lastColon != -1 && lastColon < entry.length() - 1) {
+                        String bssid = entry.substring(0, lastColon);
+                        String rssiStr = entry.substring(lastColon + 1);
+                        try {
+                            int rssiIndex = Integer.parseInt(rssiStr);
+                            scanResultMap.put(bssid, rssiIndex);
+                        } catch (NumberFormatException e) {
+                            Log.w("ParseError", "Failed to parse RSSI index: " + rssiStr);
+                        }
+                    }
+                }
+
+                String selectCell = bayes.selectCell(pmf, scanResultMap, priorMap);
+                saveSimulationResult(correctCell, selectCell);
+            }
+            reader.close();
+            exportTestResults();
+            Log.d("Simulation", "Simulation completed and results exported");
+
+        } catch (IOException e) {
+            Log.e("Simulation", "Failed to run simulation with file: " + filename, e);
+        }
+    }
+    private void saveSimulationResult(String correctCell, String cell) {
+        StringBuilder line = new StringBuilder();
+        line.append(correctCell); // correct cell
+        line.append(",");
+        line.append(cell); // predicted cell
+
+        for (Map.Entry<String, Integer> entry : scanResultMap.entrySet()) {
+            line.append(",").append(entry.getKey()).append(":").append(entry.getValue());
+        }
+
+        testResults.add(line.toString());
+
+        Log.d("TestResult", "Saved test result: " + line);
+    }
+
+
     private void exportTestResults() {
         if (testResults.isEmpty()) {
             Log.d("TestExport", "No test results to export");
             return;
         }
 
-        String filename = "test_results_filter.csv";
+        String filename = "test_results_filter_simulate.csv";
 
         try (FileOutputStream fos = openFileOutput(filename, Context.MODE_PRIVATE)) {
             for (String line : testResults) {
@@ -382,18 +436,58 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
 
             Toast.makeText(MainActivity.this, "RSS features added to memory", Toast.LENGTH_SHORT).show();
         } else {
-            for (ScanResult result: results) {
-                String bssid = result.BSSID;
-                int rssi = result.level;
+//            for (ScanResult result: results) {
+//                String bssid = result.BSSID;
+//                int rssi = result.level;
+//
+//                String vendor = lookupVendorFromBssid(bssid);
+//                String ssid = result.SSID;
+//                if (isLikelyMobileHotspot(vendor, ssid)) {
+//                    continue;
+//                }
+//
+//                scanResultMap.put(bssid, scaleRssiToIndex(rssi));
+//            }
+            testData("test_results.csv");
+        }
+    }
 
-                String vendor = lookupVendorFromBssid(bssid);
-                String ssid = result.SSID;
-                if (isLikelyMobileHotspot(vendor, ssid)) {
-                    continue;
+    private void testData(String filename) {
+        try {
+            InputStream inputStream = getAssets().open(filename);
+            BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
+            String line;
+            int targetLine = 25; // ← 这里指定要读取的哪一行（从0开始）
+            int currentLine = 0;
+
+            while ((line = reader.readLine()) != null) {
+                if (currentLine == targetLine) {
+                    String[] tokens = line.split(",");
+
+                    for (int i = 2; i < tokens.length; i++) {
+                        String entry = tokens[i];
+                        int lastColon = entry.lastIndexOf(':');
+                        if (lastColon != -1 && lastColon < entry.length() - 1) {
+                            String bssid = entry.substring(0, lastColon);
+                            String rssiStr = entry.substring(lastColon + 1);
+                            try {
+                                int rssiIndex = Integer.parseInt(rssiStr);
+                                scanResultMap.put(bssid, rssiIndex);
+                            } catch (NumberFormatException e) {
+                                Log.w("ParseError", "Failed to parse RSSI index: " + rssiStr);
+                            }
+                        }
+                    }
+
+                    Log.d("LoadCSV", "Loaded scanResultMap from line " + targetLine);
+                    break;
                 }
-
-                scanResultMap.put(bssid, scaleRssiToIndex(rssi));
+                currentLine++;
             }
+
+            reader.close();
+        } catch (IOException e) {
+            Log.e("LoadCSV", "Failed to read test_result.csv", e);
         }
     }
 

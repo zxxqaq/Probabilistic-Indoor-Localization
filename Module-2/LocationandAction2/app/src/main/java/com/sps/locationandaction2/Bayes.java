@@ -80,7 +80,7 @@ public class Bayes {
             }
         }
 
-//        Log.d("Bayes", "Vote Map: " + voteMap.toString());
+        Log.d("Bayes", "Vote Map: " + voteMap.toString());
 
         // return the cell with the most votes
         String finalCell = null;
