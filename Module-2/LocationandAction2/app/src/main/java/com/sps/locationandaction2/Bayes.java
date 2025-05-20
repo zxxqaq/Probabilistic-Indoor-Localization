@@ -2,7 +2,9 @@ package com.sps.locationandaction2;
 
 import android.util.Log;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class Bayes {
@@ -78,22 +80,32 @@ public class Bayes {
             }
         }
 
-        Log.d("Bayes", "Vote Map: " + voteMap.toString());
+//        Log.d("Bayes", "Vote Map: " + voteMap.toString());
 
         // return the cell with the most votes
         String finalCell = null;
         int maxVotes = -1;
+        List<String> tiedCells = new ArrayList<>(); // if maxVote is equal, add to this list
+
         for (Map.Entry<String, Integer> entry : voteMap.entrySet()) {
             String cell = entry.getKey();
             int votes = entry.getValue();
 
             if (votes > maxVotes) {
                 maxVotes = votes;
-                finalCell = cell;
+                tiedCells.clear();
+                tiedCells.add(cell);
+            } else if (votes == maxVotes) {
+                tiedCells.add(cell);
             }
         }
 
-        return finalCell;
+        if (tiedCells.size() > 1){
+            Log.d("Bayes", "Tied cells: " + tiedCells.toString());
+            return "none"; // return none if there is a tie
+        }else {
+            return tiedCells.get(0);
+        }
     }
 
 
