@@ -44,6 +44,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 interface OnSelectCellReadyListener {
     void onSelectCellReady(String selectCell);
@@ -123,6 +124,9 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
             return insets;
         });
         try {
+            Set<String> boostedBssids = Bayes.loadBoostedBssids(this);
+            bayes.setBoostedBssids(boostedBssids);
+
             loadOuiDatabase(getAssets().open("oui.txt"));
             copyAllAssetsToLocal();
         } catch (IOException e) {
@@ -283,7 +287,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
             return;
         }
 
-        String filename = "test_results_filter_alg_simulate.csv";
+        String filename = "test_results_alg_cell3.csv";
 
         try (FileOutputStream fos = openFileOutput(filename, Context.MODE_PRIVATE)) {
             for (String line : testResults) {
@@ -313,7 +317,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
 
     private void copyAllAssetsToLocal() {
         try {
-            String assetSubfolder = "pmf_filter";
+            String assetSubfolder = "pmf";
             String[] assetFiles = getAssets().list(assetSubfolder);  // list files under assets/pmf/
 
             if (assetFiles != null) {
