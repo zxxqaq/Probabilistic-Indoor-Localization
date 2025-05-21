@@ -63,7 +63,7 @@ public class Bayes {
                 Float prob = cellRow.get(rssi);
                 if (prob == null || prob == 0f) {
                     boolean found = false;
-                    for (int offset = 1; offset <= 5; offset++) {
+                    for (int offset = 1; offset <= 6; offset++) {
                         Float forward = cellRow.get(rssi + offset);
                         if (forward != null && forward > 0f) {
                             prob = forward;
@@ -112,20 +112,6 @@ public class Bayes {
                 "d0:4d:c6:f2:fc:90", "d0:4d:c6:f2:fc:91", "d0:4d:c6:f2:fc:92"
         ));
 
-        // 特殊 BSSID：只在 cell9 中出现的(cell 1,9)
-        Set<String> cell9Bssids = new HashSet<>(Arrays.asList(
-                "1c:28:af:62:64:40", "1c:28:af:62:64:41", "1c:28:af:62:64:42",
-                "1c:28:af:62:64:50", "1c:28:af:62:64:51", "1c:28:af:62:64:52",
-                "1c:28:af:65:ba:40", "1c:28:af:65:ba:41", "1c:28:af:65:ba:42",
-                "1c:28:af:65:ba:50", "1c:28:af:65:ba:51", "1c:28:af:65:ba:52",
-                "1c:28:af:65:ec:21", "1c:28:af:65:ec:22",
-                "1c:28:af:65:fd:c0", "1c:28:af:65:fd:c1", "1c:28:af:65:fd:c2",
-                "1c:28:af:65:fd:d0", "1c:28:af:65:fd:d1", "1c:28:af:65:fd:d2",
-                "d0:4d:c6:f2:50:80", "d0:4d:c6:f2:50:81", "d0:4d:c6:f2:50:82",
-                "d0:4d:c6:f2:50:90", "d0:4d:c6:f2:50:91", "d0:4d:c6:f2:50:92",
-                "d0:4d:c6:f2:fc:81", "d0:4d:c6:f2:fc:90", "d0:4d:c6:f2:fc:91", "d0:4d:c6:f2:fc:92"
-        ));
-
 
         for (Map.Entry<String, Map<String, Float>> entry : ap.entrySet()) {
             String bssid = entry.getKey();
@@ -152,9 +138,9 @@ public class Bayes {
                 if ("cell3".equals(bestCell) && cell3Bssids.contains(bssid)) {
                     weight = 3;
                 }
-                if ("cell9".equals(bestCell) && cell9Bssids.contains(bssid)) {
-                    weight = 2;
-                }
+//                if ("cell9".equals(bestCell) && cell9Bssids.contains(bssid)) {
+//                    weight = 2;
+//                }
                 int currentVote = voteMap.getOrDefault(bestCell, 0);
                 voteMap.put(bestCell, currentVote + weight);
             }

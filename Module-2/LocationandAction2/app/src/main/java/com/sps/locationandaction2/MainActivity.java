@@ -212,7 +212,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
         scanIteration.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                startSimulation("test_results.csv");
+                startSimulation("test_results_2.csv");
 
             }
         });
