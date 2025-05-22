@@ -64,6 +64,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
     private Map<String, Integer> scanResultMap = new HashMap<>();
     private final List<String> testResults = new ArrayList<>();
     private stickManPosition positioner = new stickManPosition();
+    private String selectedCell = "";
 
     public class WifiReceiver extends BroadcastReceiver {
 
@@ -89,11 +90,17 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
             if (Objects.equals(currentRssLabel, "start")) {
                 Log.d("Bayes", "start bayes");
                 String selectCell = bayes.selectCell(pmf, scanResultMap, priorMap);
-                Log.d("Bayes", "Predicted cell: " + selectCell);
-                saveTestResult(selectCell);
+                if (selectCell.equals("none")) {
+                    // Manually retry
+                    Log.d("Bayes", "Cell votes equal, pls retry"); // TODO: change this to Toast
+                }else {
+                    Log.d("Bayes", "Predicted cell: " + selectCell);
+                    saveTestResult(selectCell);
 
-                if (listener != null) {
-                    listener.onSelectCellReady(selectCell);
+                    if (listener != null) {
+                        listener.onSelectCellReady(selectCell);
+                    }
+
                 }
             }
         }
@@ -148,6 +155,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
         cellSelector.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                selectedCell = parent.getItemAtPosition(position).toString();
                 String cellOption = parent.getItemAtPosition(position).toString();
                 positioner.placeStickMan(cellOption, stickMan, mapImage);
             }
@@ -222,7 +230,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
             return;
         }
 
-        String filename = "test_results.csv";
+        String filename = "test_results_3.csv";
 
         try (FileOutputStream fos = openFileOutput(filename, Context.MODE_PRIVATE)) {
             for (String line : testResults) {
@@ -237,6 +245,9 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
 
     private void saveTestResult(String cell) {
         StringBuilder line = new StringBuilder();
+        line.append(selectedCell); // correct cell
+        line.append(",");
+
         line.append(cell); // predicted cell
 
         for (Map.Entry<String, Integer> entry : scanResultMap.entrySet()) {
