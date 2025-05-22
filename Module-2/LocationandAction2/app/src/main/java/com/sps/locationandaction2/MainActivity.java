@@ -92,8 +92,10 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
                 String selectCell = bayes.selectCell(pmf, scanResultMap, priorMap);
                 if (selectCell.equals("none")) {
                     // Manually retry
-                    Log.d("Bayes", "Cell votes equal, pls retry"); // TODO: change this to Toast
+                    Toast.makeText(MainActivity.this, "Cell votes equal, pls retry", Toast.LENGTH_SHORT).show();
+                    Log.d("Bayes", "Cell votes equal, pls retry");
                 }else {
+                    Toast.makeText(MainActivity.this, "Predicted cell: " + selectCell, Toast.LENGTH_SHORT).show();
                     Log.d("Bayes", "Predicted cell: " + selectCell);
                     saveTestResult(selectCell);
 
