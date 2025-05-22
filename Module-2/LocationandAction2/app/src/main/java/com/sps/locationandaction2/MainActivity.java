@@ -53,7 +53,7 @@ interface OnSelectCellReadyListener {
 public class MainActivity extends AppCompatActivity implements OnSelectCellReadyListener {
     //    The wifi manager.
     private WifiManager wifiManager;
-    Button gather, logTables, export, scanIteration, scanFull;
+    Button gather, export, scanIteration, scanFull;
     Spinner cellSelector;
     ImageView stickMan, mapImage;
     private final Map<String, Map<String, int[]>> bssidTables = new HashMap<>();
@@ -94,7 +94,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
                 if (selectCell.equals("none")) {
                     // Manually retry
                     Log.d("Bayes", "Cell votes equal, pls retry"); // TODO: change this to Toast
-                }else {
+                } else {
                     Log.d("Bayes", "Predicted cell: " + selectCell);
                     saveTestResult(selectCell);
                     if (listener != null) {
@@ -105,7 +105,9 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
             }
         }
     }
+
     private WifiReceiver wifiReceiver = new WifiReceiver();
+
     @Override
     public void onSelectCellReady(String selectCell) {
         // 这里执行UI更新代码，比如
@@ -138,7 +140,6 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
         stickMan = findViewById(R.id.stickManIcon);
         mapImage = findViewById(R.id.mapImage);
         gather = findViewById(R.id.gatherDataBtn);
-        logTables = findViewById(R.id.logTablesBtn);
         export = findViewById(R.id.exportDataBtn);
         scanIteration = findViewById(R.id.scanBtnIteration);
         scanFull = findViewById(R.id.scanBtnFullRun);
@@ -176,31 +177,6 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
             }
         });
 
-        logTables.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Log.d("HistogramInit", "Logging histogram tables in memory");
-                if (bssidTables.isEmpty()) {
-                    Log.w("HistogramInit", "bssidTables is empty!");
-                    return;
-                }
-                for (Map.Entry<String, Map<String, int[]>> bssidEntry : bssidTables.entrySet()) {
-                    String bssid = bssidEntry.getKey();
-                    Log.d("HistogramInit", "BSSID: " + bssid);
-                    for (Map.Entry<String, int[]> cellEntry : bssidEntry.getValue().entrySet()) {
-                        String cell = cellEntry.getKey();
-                        int[] hist = cellEntry.getValue();
-
-                        StringBuilder sb = new StringBuilder(cell);
-                        for (int count : hist) {
-                            sb.append(" ").append(count);
-                        }
-                        Log.d("HistogramInit", sb.toString());
-                    }
-                }
-            }
-        });
-
         export.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -226,7 +202,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
         });
     }
 
-    private void startSimulation(String filename){
+    private void startSimulation(String filename) {
         try {
             InputStream inputStream = getAssets().open(filename);
             BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
@@ -265,6 +241,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
             Log.e("Simulation", "Failed to run simulation with file: " + filename, e);
         }
     }
+
     private void saveSimulationResult(String correctCell, String cell) {
         StringBuilder line = new StringBuilder();
         line.append(correctCell); // correct cell
