@@ -264,7 +264,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
             return;
         }
 
-        String filename = "test_results_alg_cell3.csv";
+        String filename = "test_results_2_alg_filter.csv";
 
         try (FileOutputStream fos = openFileOutput(filename, Context.MODE_PRIVATE)) {
             for (String line : testResults) {
@@ -294,7 +294,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
 
     private void copyAllAssetsToLocal() {
         try {
-            String assetSubfolder = "pmf";
+            String assetSubfolder = "pmf_filter";
             String[] assetFiles = getAssets().list(assetSubfolder);  // list files under assets/pmf/
 
             if (assetFiles != null) {
