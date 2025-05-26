@@ -63,7 +63,7 @@ public class Bayes {
                 Float prob = cellRow.get(rssi);
                 if (prob == null || prob == 0f) {
                     boolean found = false;
-                    for (int offset = 1; offset <= 6; offset++) {
+                    for (int offset = 1; offset <= 5; offset++) {
                         Float forward = cellRow.get(rssi + offset);
                         if (forward != null && forward > 0f) {
                             prob = forward;
@@ -104,13 +104,13 @@ public class Bayes {
 
     public String voteForCells(Map<String, Map<String, Float>> ap) {
         Map<String, Integer> voteMap = voteMap();
-        // 特殊 BSSID：只在 cell3 中出现的(cell 1,2,3)
-        Set<String> cell3Bssids = new HashSet<>(Arrays.asList(
-                "1c:28:af:62:64:40", "1c:28:af:62:64:41", "1c:28:af:62:64:42",
-                "1c:28:af:65:ba:41", "1c:28:af:65:ba:42", "1c:28:af:65:ba:51", "1c:28:af:65:ba:52",
-                "1c:28:af:65:ec:21", "d0:4d:c6:f2:50:80", "d0:4d:c6:f2:fc:81",
-                "d0:4d:c6:f2:fc:90", "d0:4d:c6:f2:fc:91", "d0:4d:c6:f2:fc:92"
-        ));
+//        // 特殊 BSSID：只在 cell3 中出现的(cell 1,2,3)
+//        Set<String> cell3Bssids = new HashSet<>(Arrays.asList(
+//                "1c:28:af:62:64:40", "1c:28:af:62:64:41", "1c:28:af:62:64:42",
+//                "1c:28:af:65:ba:41", "1c:28:af:65:ba:42", "1c:28:af:65:ba:51", "1c:28:af:65:ba:52",
+//                "1c:28:af:65:ec:21", "d0:4d:c6:f2:50:80", "d0:4d:c6:f2:fc:81",
+//                "d0:4d:c6:f2:fc:90", "d0:4d:c6:f2:fc:91", "d0:4d:c6:f2:fc:92"
+//        ));
 
 
         for (Map.Entry<String, Map<String, Float>> entry : ap.entrySet()) {
@@ -132,12 +132,12 @@ public class Bayes {
             }
             if (bestCell != null) {
                 int weight = 1;
-                if ("cell3".equals(bestCell) && this.boostedBssids.contains(bssid)) {
-                    weight = 2;
-                }
-                if ("cell3".equals(bestCell) && cell3Bssids.contains(bssid)) {
-                    weight = 3;
-                }
+//                if ("cell3".equals(bestCell) && this.boostedBssids.contains(bssid)) {
+//                    weight = 2;
+//                }
+//                if ("cell3".equals(bestCell) && cell3Bssids.contains(bssid)) {
+//                    weight = 3;
+//                }
 //                if ("cell9".equals(bestCell) && cell9Bssids.contains(bssid)) {
 //                    weight = 2;
 //                }

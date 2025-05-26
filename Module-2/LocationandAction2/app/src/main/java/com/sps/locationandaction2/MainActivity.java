@@ -188,8 +188,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
         scanIteration.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                startSimulation("test_results_2.csv");
-
+                startSimulation("test_results_3.csv");
             }
         });
 
@@ -264,7 +263,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
             return;
         }
 
-        String filename = "test_results_2_alg_filter.csv";
+        String filename = "test_results_3_alg.csv";
 
         try (FileOutputStream fos = openFileOutput(filename, Context.MODE_PRIVATE)) {
             for (String line : testResults) {
@@ -294,7 +293,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
 
     private void copyAllAssetsToLocal() {
         try {
-            String assetSubfolder = "pmf_filter";
+            String assetSubfolder = "pmf";
             String[] assetFiles = getAssets().list(assetSubfolder);  // list files under assets/pmf/
 
             if (assetFiles != null) {
@@ -429,7 +428,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
 //
 //                scanResultMap.put(bssid, scaleRssiToIndex(rssi));
 //            }
-            testData("test_results.csv");
+            testData("test_results_3.csv");
         }
     }
 
@@ -438,7 +437,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
             InputStream inputStream = getAssets().open(filename);
             BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
             String line;
-            int targetLine = 25; // ← 这里指定要读取的哪一行（从0开始）
+            int targetLine = 130; // ← 这里指定要读取的哪一行（从0开始）
             int currentLine = 0;
 
             while ((line = reader.readLine()) != null) {
