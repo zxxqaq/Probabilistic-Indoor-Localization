@@ -6,8 +6,8 @@ from pathlib import Path
 
 def extract_gaussian_parameters(csv_path, output_path):
     """
-    从CSV中读取每个cell的RSSI频率分布，拟合高斯分布，并将结果保存为文本文件。
-    每行格式为：cell_label,mu,sigma
+    Read the RSSI frequency distribution of each cell from the CSV, fit a Gaussian distribution,
+    and save the results to a text file. Each line format: cell_label,mu,sigma
     """
     df = pd.read_csv(csv_path, header=None)
 
@@ -39,8 +39,9 @@ def extract_gaussian_parameters(csv_path, output_path):
 
 def plot_gaussian_fit(csv_path, output_dir):
     """
-    读取CSV中每个cell的RSSI频率分布，拟合高斯分布并保存拟合图像到指定文件夹。
-    图片命名格式为：cell_muXX_sigmaYY.png
+    Read the RSSI frequency distribution of each cell from the CSV, fit a Gaussian distribution,
+    and save the fitted plots to the specified folder.
+    Image naming format: cell_muXX_sigmaYY.png
     """
     df = pd.read_csv(csv_path,header=None)
 

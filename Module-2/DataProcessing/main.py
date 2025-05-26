@@ -9,17 +9,17 @@ import test
 
 def filter_out_oneline(source_folder, target_folder):
     """
-    读取 source_folder 中的 CSV 文件，过滤掉只有一行的文件，
-    将其余文件保存到 target_folder 中。
+    Read CSV files from the source_folder, filter out files that contain only one line,
+    and save the remaining files to the target_folder.
 
     Parameters:
-        source_folder (str): 原始 CSV 文件所在的文件夹路径
-        target_folder (str): 用于存放过滤后 CSV 文件的新文件夹路径
+        source_folder (str): The path to the folder containing the original CSV files
+        target_folder (str): The path to the new folder for filtered CSV files
     """
-    # 创建目标文件夹（如果不存在）
+    # Create the target folder if it doesn't exist
     os.makedirs(target_folder, exist_ok=True)
 
-    # 遍历文件夹中的所有 CSV 文件
+    # Iterate over all CSV files in the folder
     for filename in os.listdir(source_folder):
         if filename.endswith(".csv"):
             file_path = os.path.join(source_folder, filename)
@@ -27,7 +27,7 @@ def filter_out_oneline(source_folder, target_folder):
                 with open(file_path, "r") as f:
                     lines = f.readlines()
                 if len(lines) > 1:
-                    # 拷贝到目标文件夹
+                    # Copy to the target folder
                     shutil.copy(file_path, os.path.join(target_folder, filename))
                     print(f"✅ 保留: {filename}，共 {len(lines)} 行")
                 else:
@@ -105,13 +105,13 @@ def merge_histogram_folders(folder1, folder2, output_folder):
 
 
 def main():
-    # 设置包含 histogram CSV 文件的文件夹路径
+    # Set the folder path containing histogram CSV files
     folder_path = "/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/data"  # ← 这里改成你的文件夹路径
 
-    # 初始化 cell 计数字典
+    # Initialize the cell count dictionary
     cell_counts = {f"cell{i}": 0 for i in range(1, 11)}  # cell1 到 cell10
 
-    # 遍历文件夹中所有 CSV 文件
+    # Traverse all CSV files in the folder
     for filename in os.listdir(folder_path):
         if filename.startswith("histogram") and filename.endswith(".csv"):
             filepath = os.path.join(folder_path, filename)
@@ -125,16 +125,37 @@ def main():
             except Exception as e:
                 print(f"读取文件失败 {filename}：{e}")
 
-    # 打印每个 cell 的出现次数
+    # Print the occurrence count of each cell
     print("各 cell 出现次数统计：")
     for cell, count in sorted(cell_counts.items()):
         print(f"{cell}: {count}")
 
+def count_csv_files(folder_path):
+    """
+    Count the number of CSV files in the given folder.
+
+    Parameters:
+    - folder_path (str): The path to the folder.
+
+    Returns:
+    - int: The number of CSV files in the folder.
+    """
+    count = 0
+    for filename in os.listdir(folder_path):
+        if filename.lower().endswith('.csv'):
+            count += 1
+    return count
+
+# Example usage
+# folder = "/path/to/your/folder"
+# print(f"Number of CSV files: {count_csv_files(folder)}")
 
 if __name__ == "__main__":
-    result = test.compute_per_cell_accuracy("/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/test_data/test_results_filter_alg_simulate.csv")
-    print(result)
+    folder = "/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/data"
+    print(f"Number of CSV files: {count_csv_files(folder)}")
 
-    # filter_repeat.filter_repeated_SSID()
-    # pmf.batch_convert_histograms_to_pmfs("/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/data_filter",
-    #                                      "/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/gather_data/pmf_filter")
+    # ############
+    # result = test.compute_per_cell_accuracy("/Users/xianzhang/Documents/sps/smart-phone-sensing/Module-2/test_data/test_results_3_alg.csv")
+    # print(result)
+
+
