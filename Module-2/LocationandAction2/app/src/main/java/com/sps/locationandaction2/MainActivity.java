@@ -93,9 +93,9 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
                 String selectCell = bayes.selectCell(pmf, scanResultMap, priorMap);
                 if (selectCell.equals("none")) {
                     // Manually retry
-                    Log.d("Bayes", "Cell votes equal, pls retry"); // TODO: change this to Toast
+                    Toast.makeText(MainActivity.this, "Cell votes equal, pls retry", Toast.LENGTH_SHORT).show();
                 } else {
-                    Log.d("Bayes", "Predicted cell: " + selectCell);
+                    Toast.makeText(MainActivity.this, "Predicted cell: " + selectCell, Toast.LENGTH_SHORT).show();
                     saveTestResult(selectCell);
                     if (listener != null) {
                         listener.onSelectCellReady(selectCell);
@@ -416,19 +416,19 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
 
             Toast.makeText(MainActivity.this, "RSS features added to memory", Toast.LENGTH_SHORT).show();
         } else {
-//            for (ScanResult result: results) {
-//                String bssid = result.BSSID;
-//                int rssi = result.level;
-//
-//                String vendor = lookupVendorFromBssid(bssid);
-//                String ssid = result.SSID;
-//                if (isLikelyMobileHotspot(vendor, ssid)) {
-//                    continue;
-//                }
-//
-//                scanResultMap.put(bssid, scaleRssiToIndex(rssi));
-//            }
-            testData("test_results_3.csv");
+            for (ScanResult result: results) {
+                String bssid = result.BSSID;
+                int rssi = result.level;
+
+                String vendor = lookupVendorFromBssid(bssid);
+                String ssid = result.SSID;
+                if (isLikelyMobileHotspot(vendor, ssid)) {
+                    continue;
+                }
+
+                scanResultMap.put(bssid, scaleRssiToIndex(rssi));
+            }
+//            testData("test_results_3.csv");
         }
     }
 
@@ -437,7 +437,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
             InputStream inputStream = getAssets().open(filename);
             BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
             String line;
-            int targetLine = 130; // ← 这里指定要读取的哪一行（从0开始）
+            int targetLine = 130; // ← which row to read from the CSV file
             int currentLine = 0;
 
             while ((line = reader.readLine()) != null) {
@@ -513,7 +513,6 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
             }
         }
 
-        // 额外启发式规则
         if (ssid.contains("iphone") || ssid.contains("android") || ssid.contains("mobileap")) {
             return true;
         }
