@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Location and Action 2</string>
+    <string name="welcome">Welcome to the app!</string>
+    <string name="stick_man_icon">stick man icon</string>
+    <string name="cell_map">cell map</string>
+    <string name="gather_data">Gather Data</string>
+    <string name="log_tables">Log tables</string>
+    <string name="export_data">Export Data</string>
+    <string name="start_testing_iteration">Scan - simulation</string>
+    <string name="start_testing">Scan</string>
+    <string name="Initial_belief">Initial belief</string>
+    <string name="activity_initial">Try START!</string>
+    <string name="activity_gathering">GATHERING</string>
+    <string name="value_zero">0.0</string>
+    <string name="gather_location">Gather Location</string>
+</resources>

@@ -1,0 +1,154 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+%
+\documentclass[
+]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{lmodern}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math}
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\ifLuaTeX
+  \usepackage{selnolig}  % disable illegal ligatures
+\fi
+\IfFileExists{bookmark.sty}{\usepackage{bookmark}}{\usepackage{hyperref}}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same} % disable monospaced font for URLs
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\textbf{SmartPhone Sensing: Report 1}
+
+\# Delete these comments before submission
+
+\# Max two A4 pages, 2-column.
+
+\# Font type: Calibri, Size: 10.
+
+\# Margins: 2 cm for all sides.
+
+\# Submit a pdf.
+
+\# Do not modify the format. Penalties will be given if you do not
+follow them.
+
+Group \textless number\textgreater{}
+
+\textless phone brand \& model, android version\textgreater{}
+
+\textbf{Members and load balance}
+
+\textless student 1 name and id\textgreater{}
+
+\begin{quote}
+\textless android methods\textgreater{}
+
+\textless off-line methods\textgreater{}
+
+\textless other tasks, e.g. gathering data\textgreater{}
+\end{quote}
+
+\textless student 2 name and id\textgreater{}
+
+\begin{quote}
+\textless android methods\textgreater{}
+
+\textless off-line methods\textgreater{}
+
+\textless other tasks, e.g. gathering data\textgreater{}
+\end{quote}
+
+\textbf{\textless Describe the Methods, Evaluation Setup, and Results.}
+You can choose the name and sequence of the sections, but you must
+provide the information requested in the
+guidelines\textbf{\textgreater{}}
+
+\textbf{References}
+
+\textless papers\textgreater{}
+
+\textless pointers for code taken from the web\textgreater{}
+
+\# MAXIMUM 2 PAGES
+
+\textbf{LLMs used}
+
+\begin{itemize}
+\item
+  LLM 1
+\item
+  LLM 2
+\end{itemize}
+
+\textbf{Item 1}
+
+Reason:
+
+Prompt:
+
+Outcome:
+
+Learning \textless if any\textgreater:
+
+\textbf{Item 2}
+
+Reason:
+
+Prompt:
+
+Outcome:
+
+Learning \textless if any\textgreater:
+
+:
+
+:
+
+:
+
+\textbf{Item N}
+
+Reason:
+
+Prompt:
+
+Outcome:
+
+Learning \textless if any\textgreater:
+
+\end{document}
