@@ -1,26 +1,26 @@
 package com.sps.locationandaction3;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Bundle;
 import android.util.Log;
+import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 public class MainActivity extends AppCompatActivity implements SensorEventListener {
-
     private SensorManager sensorManager;
     private Sensor linearAccelerometer;
 
     private TextView stepsTakenTextView;
-    private boolean isStepCountingActive = false;
+    private Button startStopButton;
 
+    private boolean isStepCountingActive = false;
     private int stepCounter = 0;
     private long lastStepTimestamp = 0;
     private long lastTimestampNs = 0;
@@ -28,10 +28,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     private final double[] rateBuffer = new double[RATE_WINDOW];
     private int rateIndex = 0;
     private boolean rateFilled = false;
-
-//    private final stepDetector stepDetector = new stepAccStddev();
     private final stepDetector stepDetector = new stepFFT();
-
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,6 +36,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         setContentView(R.layout.activity_main);
 
         stepsTakenTextView = findViewById(R.id.tv_stepsTaken);
+        startStopButton = findViewById(R.id.btn_start);
 
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         linearAccelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION);
@@ -48,12 +46,11 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             finish();
         }
 
-        stepsTakenTextView.setBackgroundColor(Color.parseColor("#FFCDD2")); // light red
         resetSteps();
     }
 
     private void resetSteps() {
-        stepsTakenTextView.setOnClickListener(v -> {
+        startStopButton.setOnClickListener(v -> {
             isStepCountingActive = !isStepCountingActive;
             if (isStepCountingActive) {
                 lastTimestampNs = 0;  // Prevent stale dt calculation
@@ -61,19 +58,17 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 rateFilled = false;
                 stepDetector.setSamplingRate(50.0); // Default sampling rate
                 stepDetector.reset(); // Also clears FFT buffer
-                stepsTakenTextView.setBackgroundColor(Color.parseColor("#C8E6C9")); // light green
-                stepsTakenTextView.setTextColor(Color.BLACK);
+                startStopButton.setText(R.string.btnStop);
                 Toast.makeText(MainActivity.this, "Step counting started", Toast.LENGTH_SHORT).show();
             } else {
-                stepsTakenTextView.setBackgroundColor(Color.parseColor("#FFCDD2")); // light red
-                stepsTakenTextView.setTextColor(Color.DKGRAY);
+                startStopButton.setText(R.string.btnStart);
                 Toast.makeText(MainActivity.this, "Step counting paused", Toast.LENGTH_SHORT).show();
             }
         });
 
-        stepsTakenTextView.setOnLongClickListener(v -> {
+        startStopButton.setOnLongClickListener(v -> {
             stepCounter = 0;
-            stepsTakenTextView.setText("0");
+            startStopButton.setText(R.string.btnStart);
             stepDetector.reset();
             lastStepTimestamp = 0;
             return true;
