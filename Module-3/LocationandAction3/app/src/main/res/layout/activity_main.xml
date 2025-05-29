@@ -7,7 +7,14 @@
     android:layout_height="match_parent"
     tools:context=".MainActivity">
 
-    <!--Text View for the "Steps" displayed-->
+    <!--ImageView to display the canvas for drawing steps-->
+    <ImageView
+        android:id="@+id/canvas"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/white"
+        tools:layout_editor_absoluteX="273dp"
+        tools:layout_editor_absoluteY="197dp" />
 
     <!--Text View for the step count-->
     <TextView
@@ -23,6 +30,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!--Text View to display the step count label-->
     <TextView
         android:id="@+id/steps"
         android:layout_width="wrap_content"
@@ -36,7 +44,7 @@
         app:layout_constraintHorizontal_bias="0.45"
         app:layout_constraintStart_toStartOf="@+id/tv_stepsTaken" />
 
-    <!--Button to start the step counting service-->
+    <!--Button to start or stop the step counting-->
     <Button
         android:id="@+id/btn_start"
         android:layout_width="wrap_content"
@@ -46,5 +54,15 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
+
+    <ImageView
+        android:id="@+id/imageView"
+        android:layout_width="43dp"
+        android:layout_height="65dp"
+        android:layout_marginTop="20dp"
+        android:layout_marginEnd="16dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:srcCompat="@drawable/north" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

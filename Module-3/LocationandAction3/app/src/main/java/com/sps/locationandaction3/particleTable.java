@@ -26,7 +26,7 @@ public class particleTable {
         public double x;
         public double y;
         public double distance;
-        public double angle;
+        public double angle; // in radians
         // double in case we later want to use better weighting, instead of just 1 and 0
         public double weight;
 
@@ -54,6 +54,17 @@ public class particleTable {
             throw new IndexOutOfBoundsException("Invalid particle index: " + index);
         }
         return particles[index];
+    }
+
+    // Calculate a move on all particles based on each particle's distance and angle
+    // Update every particle's position accordingly
+    public void moveParticles(double newAngle) {
+        for (Particle p : particles) {
+            // Calculate new position based on distance and angle
+            p.x += p.distance * Math.cos(newAngle);
+            p.y += p.distance * Math.sin(newAngle);
+            p.angle = newAngle; // Update angle to the new angle
+        }
     }
 
     // Update a particle's fields
