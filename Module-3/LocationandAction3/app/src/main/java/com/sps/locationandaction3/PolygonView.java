@@ -63,5 +63,22 @@ public class PolygonView extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         canvas.drawPath(path, paint);
+
+        Paint textPaint = new Paint();
+        textPaint.setColor(Color.BLACK);
+        textPaint.setTextSize(40);
+        textPaint.setAntiAlias(true);
+
+        canvas.drawText("C1", 220, 250, textPaint);
+        canvas.drawText("C2", 370, 250, textPaint);
+        canvas.drawText("C3", 540, 250, textPaint);
+        canvas.drawText("C4", 690, 250, textPaint);
+        canvas.drawText("C5", 700, 320, textPaint);
+        canvas.drawText("C6", 850, 160, textPaint);
+        canvas.drawText("C7", 850, 300, textPaint);
+        canvas.drawText("C8", 800, 430, textPaint);
+        canvas.drawText("A", 660, 560, textPaint);
+        canvas.drawText("B", 540, 670, textPaint);
+        canvas.drawText("C", 660, 800, textPaint);
     }
 }
