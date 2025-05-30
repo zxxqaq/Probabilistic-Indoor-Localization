@@ -7,4 +7,11 @@
     android:layout_height="match_parent"
     tools:context=".MainActivity">
 
+    <com.sps.locationandaction3.PolygonView
+        android:id="@+id/polygon_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        tools:layout_editor_absoluteX="-206dp"
+        tools:layout_editor_absoluteY="-16dp" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>
