@@ -11,6 +11,9 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class MainActivity extends AppCompatActivity {
 
     @Override
@@ -35,5 +38,15 @@ public class MainActivity extends AppCompatActivity {
         adapter.addLog(new LogEntry("INFO", "App started", Color.WHITE));
 //        adapter.addLog(new LogEntry("ERROR", "Path not found", Color.RED));
 //        adapter.addLog(new LogEntry("DEBUG", "Point inside polygon", Color.GREEN));
+
+
+        // initialize overlayView
+        ParticleOverlayView particleOverlayView = findViewById(R.id.particle_overlay);
+
+        // set test particle
+        particleTable particleTable = new particleTable(1);
+        particleTable.updateParticle(0, 150.0, 200.0, null, null, 1.0);
+
+        particleOverlayView.setParticles(particleTable);
     }
 }
