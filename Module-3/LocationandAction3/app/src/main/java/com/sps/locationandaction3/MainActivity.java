@@ -53,6 +53,8 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 
     //Particle filter variables
     private particleTable particles;
+    private double noiseStepLength;
+    private static final int PARTICLE_COUNT = 1; // Fixed number of particles
     private static final int PIXELS_PER_METER = 100; // adjust as needed
 
     @Override
@@ -84,8 +86,11 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 
         resetSteps();
 
-        particles = new particleTable(1); // Initialize with 100 particles
-        particles.updateParticle(0, (double) dotX / PIXELS_PER_METER, (double) dotY / PIXELS_PER_METER, 0.8, 0.0, 1.0);
+        particles = new particleTable(PARTICLE_COUNT);
+        for (int i = 0; i < PARTICLE_COUNT; i++) {
+            noiseStepLength = particleTable.sampleNormal(0.8,0.05); // Adjust noise level as needed
+            particles.updateParticle(i, (double) dotX / PIXELS_PER_METER, (double) dotY / PIXELS_PER_METER, noiseStepLength, 0.0, 1.0);
+        }
     }
 
     private void drawDot() {
@@ -122,11 +127,19 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             }
         });
 
+        // Long click to reset steps and particle position, all particles to center
         startStopButton.setOnLongClickListener(v -> {
             stepCounter = 0;
-            startStopButton.setText(R.string.btnStart);
             stepDetector.reset();
             lastStepTimestamp = 0;
+            dotX = width / 2;
+            dotY = height / 2;
+            for (int i = 0; i < PARTICLE_COUNT; i++) {
+                noiseStepLength = particleTable.sampleNormal(0.8,0.05); // Adjust noise level as needed
+                particles.updateParticle(i, (double) dotX / PIXELS_PER_METER, (double) dotY / PIXELS_PER_METER, noiseStepLength, 0.0, 1.0);
+            }
+            drawDot();
+            Toast.makeText(MainActivity.this, "Step reset", Toast.LENGTH_SHORT).show();
             return true;
         });
     }
@@ -161,6 +174,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         if (event.sensor.getType() == Sensor.TYPE_LINEAR_ACCELERATION) {
             long now = System.currentTimeMillis();
 
+            // Get the sampling rate in Hz
             if (lastTimestampNs != 0) {
                 float dt = (event.timestamp - lastTimestampNs) / 1_000_000_000f;
                 double instRate = 1.0 / dt;

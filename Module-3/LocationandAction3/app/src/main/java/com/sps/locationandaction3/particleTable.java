@@ -8,6 +8,9 @@ public class particleTable {
     // Array to hold all particles
     private final Particle[] particles;
 
+    // Random number generator for sampling
+    private static final java.util.Random rand = new java.util.Random();
+
     // Constructor to initialize table with a fixed number of particles
     public particleTable(int totalParticles) {
         this.totalParticles = totalParticles;
@@ -40,6 +43,14 @@ public class particleTable {
         }
     }
 
+    // Sample a random number from a normal distribution with given mean and standard deviation
+    public static double sampleNormal(double mean, double sigma) {
+        double u1 = rand.nextDouble();
+        double u2 = rand.nextDouble();
+        double z0 = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+        return mean + sigma * z0;
+    }
+
     // Accessors
     public int getTotalParticles() {
         return totalParticles;
@@ -60,10 +71,11 @@ public class particleTable {
     // Update every particle's position accordingly
     public void moveParticles(double newAngle) {
         for (Particle p : particles) {
+            double noiseAngle = sampleNormal(newAngle, 0.2); // Add some noise to the angle
             // Calculate new position based on distance and angle
-            p.x += p.distance * Math.cos(newAngle);
-            p.y += p.distance * Math.sin(newAngle);
-            p.angle = newAngle; // Update angle to the new angle
+            p.x += p.distance * Math.cos(noiseAngle);
+            p.y += p.distance * Math.sin(noiseAngle);
+            p.angle = noiseAngle; // Update angle to the new angle
         }
     }
 
