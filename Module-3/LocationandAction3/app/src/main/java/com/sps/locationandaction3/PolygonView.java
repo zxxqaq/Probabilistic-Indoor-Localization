@@ -8,6 +8,9 @@ import android.graphics.Path;
 import android.util.AttributeSet;
 import android.view.View;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class PolygonView extends View {
 
     private Paint paint;
@@ -81,5 +84,57 @@ public class PolygonView extends View {
         canvas.drawText("A", 660, 560, textPaint);
         canvas.drawText("B", 540, 670, textPaint);
         canvas.drawText("C", 660, 800, textPaint);
+    }
+
+    private List<float[]> extractEdgesFromPath(Path path) {
+        List<float[]> edges = new ArrayList<>();
+        float[] points = path.approximate(0.5f);
+        for (int i = 1; i < points.length / 3; i++) {
+            float x0 = points[(i - 1) * 3 + 1];
+            float y0 = points[(i - 1) * 3 + 2];
+            float x1 = points[i * 3 + 1];
+            float y1 = points[i * 3 + 2];
+            edges.add(new float[]{x0, y0, x1, y1});
+        }
+        return edges;
+    }
+
+    private boolean segmentsIntersect(float x1, float y1, float x2, float y2,
+                                      float x3, float y3, float x4, float y4) {
+        float d1 = direction(x3, y3, x4, y4, x1, y1);
+        float d2 = direction(x3, y3, x4, y4, x2, y2);
+        float d3 = direction(x1, y1, x2, y2, x3, y3);
+        float d4 = direction(x1, y1, x2, y2, x4, y4);
+
+        return ((d1 * d2 < 0) && (d3 * d4 < 0));
+    }
+
+    private float direction(float xi, float yi, float xj, float yj, float xk, float yk) {
+        return (xk - xi) * (yj - yi) - (xj - xi) * (yk - yi);
+    }
+
+    public boolean particlePathHitsWall(float x0, float y0, float x1, float y1) {
+        List<float[]> edges = extractEdgesFromPath(path);
+        for (float[] edge : edges) {
+            if (segmentsIntersect(x0, y0, x1, y1, edge[0], edge[1], edge[2], edge[3])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean anyParticlePathHitsWall(particleTable oldTable, particleTable newTable) {
+        int count = oldTable.getParticleCount();
+        for (int i = 0; i < count; i++) {
+            double x0 = oldTable.getParticle(i).x;
+            double y0 = oldTable.getParticle(i).y;
+            double x1 = newTable.getParticle(i).x;
+            double y1 = newTable.getParticle(i).y;
+
+            if (particlePathHitsWall((float)x0, (float)y0, (float)x1, (float)y1)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

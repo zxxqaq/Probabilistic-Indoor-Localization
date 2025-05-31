@@ -44,9 +44,20 @@ public class MainActivity extends AppCompatActivity {
         ParticleOverlayView particleOverlayView = findViewById(R.id.particle_overlay);
 
         // set test particle
-        particleTable particleTable = new particleTable(1);
-        particleTable.updateParticle(0, 150.0, 200.0, null, null, 1.0);
+        particleTable particleTable = new particleTable(2);
+        particleTable.updateParticle(0, 200.0, 220.0, null, null, 1.0);
+        particleTable.updateParticle(1, 200.0, 250.0, null, null, 1.0);
 
         particleOverlayView.setParticles(particleTable);
+        adapter.addLog(new LogEntry("INFO", "Particle initialized", Color.WHITE));
+
+        particleTable newParticleTable = new particleTable(2);
+        newParticleTable.updateParticle(0, 200.0, 220.0, null, null, 1.0);
+        newParticleTable.updateParticle(0, 200.0, 400.0, null, null, 1.0);
+
+        PolygonView polygonView = findViewById(R.id.polygon_view);
+        if (polygonView.anyParticlePathHitsWall(particleTable, newParticleTable)) {
+            adapter.addLog(new LogEntry("WARN", "Some particles hit wall!", Color.RED));
+        }
     }
 }

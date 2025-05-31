@@ -48,7 +48,7 @@ public class ParticleOverlayView extends View {
         for (particleTable.Particle p : particles) {
             float pixelX = (float)(p.x * SCALE_X);
             float pixelY = (float)(p.y * SCALE_Y);
-            canvas.drawCircle(pixelX, pixelY, 2, paint);
+            canvas.drawCircle(pixelX, pixelY, 4, paint);
         }
     }
 }

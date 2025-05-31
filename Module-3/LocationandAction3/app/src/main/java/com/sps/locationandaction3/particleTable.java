@@ -18,6 +18,10 @@ public class particleTable {
         }
     }
 
+    public int getParticleCount() {
+        return totalParticles;
+    }
+
     // Inner class to represent each particle
     public static class Particle {
         // maybe redundant, but useful for debugging
