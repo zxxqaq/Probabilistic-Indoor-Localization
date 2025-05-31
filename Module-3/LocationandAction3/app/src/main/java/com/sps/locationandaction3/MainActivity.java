@@ -1,5 +1,6 @@
 package com.sps.locationandaction3;
 
+import android.graphics.Color;
 import android.os.Bundle;
 
 import androidx.activity.EdgeToEdge;
@@ -7,6 +8,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -20,5 +23,17 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+
+        // log table initialization
+        RecyclerView recyclerView = findViewById(R.id.logRecyclerView);
+        LogAdapter adapter = new LogAdapter();
+        recyclerView.setAdapter(adapter);
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+
+        //log table data
+        adapter.addLog(new LogEntry("INFO", "App started", Color.WHITE));
+//        adapter.addLog(new LogEntry("ERROR", "Path not found", Color.RED));
+//        adapter.addLog(new LogEntry("DEBUG", "Point inside polygon", Color.GREEN));
     }
 }

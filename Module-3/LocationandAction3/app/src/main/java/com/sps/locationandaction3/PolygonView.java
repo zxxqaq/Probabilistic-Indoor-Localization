@@ -25,7 +25,7 @@ public class PolygonView extends View {
 
     private void init() {
         paint = new Paint();
-        paint.setColor(Color.RED);
+        paint.setColor(Color.BLACK);
         paint.setStyle(Paint.Style.STROKE); // boundary
         paint.setStrokeWidth(5f);
 
@@ -62,6 +62,7 @@ public class PolygonView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+
         canvas.drawPath(path, paint);
 
         Paint textPaint = new Paint();

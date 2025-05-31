@@ -14,4 +14,18 @@
         tools:layout_editor_absoluteX="-206dp"
         tools:layout_editor_absoluteY="-16dp" />
 
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/logRecyclerView"
+        android:layout_width="400dp"
+        android:layout_height="300dp"
+        android:layout_marginEnd="48dp"
+        android:background="@drawable/log_background"
+        android:contentDescription="Log output list"
+        android:padding="8dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.495"
+        tools:listitem="@layout/item_log" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>
