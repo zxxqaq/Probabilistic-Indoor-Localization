@@ -125,6 +125,7 @@ public class PolygonView extends View {
 
     public boolean anyParticlePathHitsWall(particleTable oldTable, particleTable newTable) {
         int count = oldTable.getParticleCount();
+        boolean hitWall = false;
         for (int i = 0; i < count; i++) {
             double x0 = oldTable.getParticle(i).x;
             double y0 = oldTable.getParticle(i).y;
@@ -132,9 +133,10 @@ public class PolygonView extends View {
             double y1 = newTable.getParticle(i).y;
 
             if (particlePathHitsWall((float)x0, (float)y0, (float)x1, (float)y1)) {
-                return true;
+                newTable.getParticle(i).weight = 0.0; // Set weight to 0 if it hits the wall
+                hitWall = true;
             }
         }
-        return false;
+        return hitWall;
     }
 }
