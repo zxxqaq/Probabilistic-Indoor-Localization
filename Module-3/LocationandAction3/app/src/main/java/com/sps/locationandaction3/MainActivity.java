@@ -199,7 +199,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 Toast.makeText(MainActivity.this, "Step counting started", Toast.LENGTH_SHORT).show();
                 // Particle filter logic (if needed)
                 try {
-                    startParticleFilter(particles, particleOverlayView, adapter);
+                    checkHitWallAndUpdateMap(particles, particleOverlayView, adapter);
                 } catch (InterruptedException e) {
                     throw new RuntimeException(e);
                 }
@@ -226,7 +226,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         });
     }
 
-    private void startParticleFilter(particleTable particleTable, ParticleOverlayView particleOverlayView, LogAdapter adapter) throws InterruptedException {
+    private void checkHitWallAndUpdateMap(particleTable particleTable, ParticleOverlayView particleOverlayView, LogAdapter adapter) throws InterruptedException {
         particleTable newParticleTable = new particleTable(2);
         particleTable resampleParticleTable = new particleTable(2);
         newParticleTable.updateParticle(0, 200.0, 220.0, null, null, 1.0);
