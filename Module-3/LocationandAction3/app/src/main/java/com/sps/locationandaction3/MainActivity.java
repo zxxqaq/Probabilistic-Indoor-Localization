@@ -1,25 +1,19 @@
 package com.sps.locationandaction3;
 
 import android.content.Context;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
 
 import static java.lang.Thread.sleep;
 
 import android.graphics.Color;
 import android.graphics.Point;
-import android.graphics.drawable.ShapeDrawable;
-import android.graphics.drawable.shapes.OvalShape;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.Display;
 import android.view.View;
 import android.widget.Button;
-import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -44,7 +38,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 
     //UI elements
     private TextView stepsTakenTextView;
-    private Button startStopButton;
+    private Button startStopButton,setPrticleButton;
 
     //Drawing variables
 //    private static final int DOT_RADIUS = 20;
@@ -67,6 +61,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     //Particle filter variables
     private particleTable particles;
     private ParticleOverlayView particleOverlayView;
+    private PolygonView polygonView;
     private LogAdapter adapter;
     private double noiseStepLength;
     private static final int PARTICLE_COUNT = 1; // Fixed number of particles
@@ -85,6 +80,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 
         stepsTakenTextView = findViewById(R.id.tv_stepsTaken);
         startStopButton = findViewById(R.id.start_button);
+        setPrticleButton = findViewById(R.id.set_particle_button);
 
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         linearAccelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION);
@@ -105,7 +101,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 //        dotY = height / 2;
 //        drawDot();
 
-        resetSteps();
+//        resetSteps();
 // TODO: Initialize particles with noise
 //        particles = new particleTable(PARTICLE_COUNT);
 //        for (int i = 0; i < PARTICLE_COUNT; i++) {
@@ -118,20 +114,58 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         adapter = new LogAdapter();
         recyclerView.setAdapter(adapter);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
-
-        //log table data
         adapter.addLog(new LogEntry("INFO", "App started", Color.WHITE));
 
-        // initialize overlayView
+        // initialize map
         particleOverlayView = findViewById(R.id.particle_overlay);
+        polygonView = findViewById(R.id.polygon_view);
 
-        // set test particle
+        setPrticleButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                initializeParticlesOnceReady();
+            }
+        });
+
+        // initialize particles and draw on map
+//        polygonView.getViewTreeObserver().addOnGlobalLayoutListener(this::initializeParticlesOnceReady);
+
+
+
+    }
+
+    private void initializeParticlesOnceReady() {
+//        polygonView.getViewTreeObserver().removeOnGlobalLayoutListener(this::initializeParticlesOnceReady);
+        polygonView.initializeRegionIfNeeded();
         particles = new particleTable(2);
-        particles.updateParticle(0, 200.0, 220.0, null, null, 1.0);
-        particles.updateParticle(1, 200.0, 250.0, null, null, 1.0);
-
-        particleOverlayView.setParticles(particles);
+        initializeParticles(); // update data table
+        particleOverlayView.setParticles(particles); // show particle on map
         adapter.addLog(new LogEntry("INFO", "Particle initialized", Color.WHITE));
+    }
+
+    private void initializeParticles() {
+        int mapWidth = (int) polygonView.getMapWidth();
+        int mapHeight = (int) polygonView.getMapHeight();
+        Log.d("Init", "Map dimensions: width=" + mapWidth + ", height=" + mapHeight);
+        List<Point> validPoints = new ArrayList<>();
+
+        // 5 pixel grid search for valid points
+        for (int x = 0; x < mapWidth; x += 5) {
+            for (int y = 0; y < mapHeight; y += 5) {
+                if (polygonView.isPointInsidePolygon(x, y)) {
+                    validPoints.add(new Point(x, y));
+                }
+            }
+        }
+
+        if (validPoints.size() < 2) {
+            Log.e("Init", "Not enough valid points inside polygon");
+        } else {
+            for (int i = 0; i < 2; i++) {
+                Point p = validPoints.get((int) (Math.random() * validPoints.size()));
+                particles.updateParticle(i, (double) p.x, (double) p.y, null, null, 1.0);
+            }
+        }
     }
 
 //    private void drawDot() {

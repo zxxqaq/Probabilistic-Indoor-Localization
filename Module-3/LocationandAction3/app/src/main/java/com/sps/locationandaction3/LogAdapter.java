@@ -44,7 +44,7 @@ public class LogAdapter extends RecyclerView.Adapter<LogAdapter.LogViewHolder> {
     }
 
     public void addLog(LogEntry log) {
-        if (logs.size() >= 5) {
+        if (logs.size() >= 6) {
             logs.remove(0);
             notifyItemRemoved(0);
         }

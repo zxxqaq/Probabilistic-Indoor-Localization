@@ -5,6 +5,8 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Region;
 import android.util.AttributeSet;
 import android.view.View;
 
@@ -15,6 +17,9 @@ public class PolygonView extends View {
 
     private Paint paint;
     private Path path;
+    // Cache for region and bounds
+    private android.graphics.Region cachedRegion = null;
+    private android.graphics.RectF cachedBounds = null;
 
     public PolygonView(Context context) {
         super(context);
@@ -138,5 +143,51 @@ public class PolygonView extends View {
             }
         }
         return hitWall;
+    }
+
+    public float getMapWidth() {
+        return this.getWidth();
+    }
+
+    public float getMapHeight() {
+        return this.getHeight();
+    }
+
+    public boolean isPointInsidePolygon(float x, float y) {
+        // Cache the region for performance
+        if (cachedRegion == null || cachedBounds == null) {
+            cachedBounds = new android.graphics.RectF();
+            path.computeBounds(cachedBounds, true);
+            cachedRegion = new android.graphics.Region();
+            cachedRegion.setPath(path, new android.graphics.Region(
+                    (int) cachedBounds.left,
+                    (int) cachedBounds.top,
+                    (int) cachedBounds.right,
+                    (int) cachedBounds.bottom));
+        }
+        return cachedRegion.contains((int) x, (int) y);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        updateCachedRegion();
+    }
+
+    private void updateCachedRegion() {
+        cachedBounds = new RectF();
+        path.computeBounds(cachedBounds, true);
+        cachedRegion = new Region();
+        cachedRegion.setPath(path, new Region(
+                (int) cachedBounds.left,
+                (int) cachedBounds.top,
+                (int) cachedBounds.right,
+                (int) cachedBounds.bottom));
+    }
+
+    public void initializeRegionIfNeeded() {
+        if (cachedRegion == null || cachedBounds == null) {
+            updateCachedRegion();
+        }
     }
 }
