@@ -4,4 +4,5 @@
     <string name="zero">0</string>
     <string name="btnStart">Start Counting</string>
     <string name="btnStop">Stop Counting</string>
+    <string name="log_output_list">Log output list</string>
 </resources>

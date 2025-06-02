@@ -3,6 +3,9 @@ package com.sps.locationandaction3;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+
+import static java.lang.Thread.sleep;
+
 import android.graphics.Color;
 import android.graphics.Point;
 import android.graphics.drawable.ShapeDrawable;
@@ -14,12 +17,22 @@ import android.hardware.SensorManager;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.Display;
+import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class MainActivity extends AppCompatActivity implements SensorEventListener {
     //Sensor variables
@@ -53,6 +66,8 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 
     //Particle filter variables
     private particleTable particles;
+    private ParticleOverlayView particleOverlayView;
+    private LogAdapter adapter;
     private double noiseStepLength;
     private static final int PARTICLE_COUNT = 1; // Fixed number of particles
     private static final int PIXELS_PER_METER = 100; // adjust as needed
@@ -60,10 +75,16 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            return insets;
+        });
 
         stepsTakenTextView = findViewById(R.id.tv_stepsTaken);
-        startStopButton = findViewById(R.id.btn_start);
+        startStopButton = findViewById(R.id.start_button);
 
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         linearAccelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION);
@@ -82,33 +103,53 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         height = size.y;
         dotX = width / 2;
         dotY = height / 2;
-        drawDot();
+//        drawDot();
 
         resetSteps();
 
-        particles = new particleTable(PARTICLE_COUNT);
-        for (int i = 0; i < PARTICLE_COUNT; i++) {
-            noiseStepLength = particleTable.sampleNormal(0.8,0.05); // Adjust noise level as needed
-            particles.updateParticle(i, (double) dotX / PIXELS_PER_METER, (double) dotY / PIXELS_PER_METER, noiseStepLength, 0.0, 1.0);
-        }
+//        particles = new particleTable(PARTICLE_COUNT);
+//        for (int i = 0; i < PARTICLE_COUNT; i++) {
+//            noiseStepLength = particleTable.sampleNormal(0.8, 0.05); // Adjust noise level as needed
+//            particles.updateParticle(i, (double) dotX / PIXELS_PER_METER, (double) dotY / PIXELS_PER_METER, noiseStepLength, 0.0, 1.0);
+//        }
+
+        // log table initialization
+        RecyclerView recyclerView = findViewById(R.id.logRecyclerView);
+        adapter = new LogAdapter();
+        recyclerView.setAdapter(adapter);
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+
+        //log table data
+        adapter.addLog(new LogEntry("INFO", "App started", Color.WHITE));
+
+        // initialize overlayView
+        particleOverlayView = findViewById(R.id.particle_overlay);
+
+        // set test particle
+        particles = new particleTable(2);
+        particles.updateParticle(0, 200.0, 220.0, null, null, 1.0);
+        particles.updateParticle(1, 200.0, 250.0, null, null, 1.0);
+
+        particleOverlayView.setParticles(particles);
+        adapter.addLog(new LogEntry("INFO", "Particle initialized", Color.WHITE));
     }
 
-    private void drawDot() {
-//        Log.d("StepMove", "dotX: " + dotX + ", dotY: " + dotY);
-        // create a drawable object
-        drawable = new ShapeDrawable(new OvalShape());
-        drawable.getPaint().setColor(Color.BLUE);
-        drawable.setBounds(dotX - DOT_RADIUS, dotY - DOT_RADIUS, dotX + DOT_RADIUS, dotY + DOT_RADIUS);
-
-        // create a canvas
-        ImageView canvasView = (ImageView) findViewById(R.id.canvas);
-        Bitmap blankBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        canvas = new Canvas(blankBitmap);
-        canvasView.setImageBitmap(blankBitmap);
-
-        // draw the object
-        drawable.draw(canvas);
-    }
+//    private void drawDot() {
+////        Log.d("StepMove", "dotX: " + dotX + ", dotY: " + dotY);
+//        // create a drawable object
+//        drawable = new ShapeDrawable(new OvalShape());
+//        drawable.getPaint().setColor(Color.BLUE);
+//        drawable.setBounds(dotX - DOT_RADIUS, dotY - DOT_RADIUS, dotX + DOT_RADIUS, dotY + DOT_RADIUS);
+//
+//        // create a canvas
+//        ImageView canvasView = (ImageView) findViewById(R.id.canvas);
+//        Bitmap blankBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+//        canvas = new Canvas(blankBitmap);
+//        canvasView.setImageBitmap(blankBitmap);
+//
+//        // draw the object
+//        drawable.draw(canvas);
+//    }
 
     private void resetSteps() {
         startStopButton.setOnClickListener(v -> {
@@ -125,6 +166,13 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 startStopButton.setText(R.string.btnStart);
                 Toast.makeText(MainActivity.this, "Step counting paused", Toast.LENGTH_SHORT).show();
             }
+
+            // Particle filter logic (if needed)
+            try {
+                startParticleFilter(particles, particleOverlayView, adapter);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
         });
 
         // Long click to reset steps and particle position, all particles to center
@@ -135,13 +183,59 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             dotX = width / 2;
             dotY = height / 2;
             for (int i = 0; i < PARTICLE_COUNT; i++) {
-                noiseStepLength = particleTable.sampleNormal(0.8,0.05); // Adjust noise level as needed
+                noiseStepLength = particleTable.sampleNormal(0.8, 0.05); // Adjust noise level as needed
                 particles.updateParticle(i, (double) dotX / PIXELS_PER_METER, (double) dotY / PIXELS_PER_METER, noiseStepLength, 0.0, 1.0);
             }
-            drawDot();
+//            drawDot();
             Toast.makeText(MainActivity.this, "Step reset", Toast.LENGTH_SHORT).show();
             return true;
         });
+    }
+
+    private void startParticleFilter(particleTable particleTable, ParticleOverlayView particleOverlayView, LogAdapter adapter) throws InterruptedException {
+        particleTable newParticleTable = new particleTable(2);
+        particleTable resampleParticleTable = new particleTable(2);
+        newParticleTable.updateParticle(0, 200.0, 220.0, null, null, 1.0);
+        newParticleTable.updateParticle(1, 200.0, 400.0, null, null, 1.0);
+
+        // check if hit the wall
+        PolygonView polygonView = findViewById(R.id.polygon_view);
+        if (polygonView.anyParticlePathHitsWall(particleTable, newParticleTable)) {
+            // resample particles
+            if (resample(newParticleTable, resampleParticleTable)) {
+                // update the particle overlay with the new particles
+                sleep(1000);
+                particleOverlayView.setParticles(resampleParticleTable);
+                adapter.addLog(new LogEntry("INFO", "Resampled particles", Color.WHITE));
+            } else {
+                // if resampling failed, log an error
+                adapter.addLog(new LogEntry("ERROR", "Resampling failed, no valid particles to sample from", Color.RED));
+            }
+        }
+    }
+
+    private boolean resample(particleTable oldTable, particleTable newTable) {
+        // Resample particles with weight == 0
+        for (int i = 0; i < oldTable.getParticleCount(); i++) {
+            if (oldTable.getParticle(i).weight == 0.0) {
+                // Find a random particle with weight > 0 to copy position from
+                List<Integer> validIndices = new ArrayList<>();
+                for (int j = 0; j < oldTable.getParticleCount(); j++) {
+                    if (oldTable.getParticle(j).weight > 0.0) {
+                        validIndices.add(j);
+                    }
+                }
+                if (!validIndices.isEmpty()) {
+                    int sampleIndex = validIndices.get((int) (Math.random() * validIndices.size()));
+                    double newX = oldTable.getParticle(sampleIndex).x;
+                    double newY = oldTable.getParticle(sampleIndex).y;
+                    newTable.updateParticle(i, newX, newY, null, null, 1.0);
+                } else {
+                    return false; // No valid particles to sample from
+                }
+            }
+        }
+        return true; // Resampling successful
     }
 
     @Override
@@ -166,7 +260,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             float[] orientation = new float[3];
             SensorManager.getOrientation(rotationMatrix, orientation);
             azimuthRad = orientation[0];
-            if (azimuthRad < 0) azimuthRad+= (float) (2 * Math.PI); // Normalize to [0, 2π]
+            if (azimuthRad < 0) azimuthRad += (float) (2 * Math.PI); // Normalize to [0, 2π]
             // azimuthRad is the compass heading (0 = North)
             // 0 is to the +x axis, which is up in the screen in landscape mode
         }
@@ -205,7 +299,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 Log.d("StepMove", "Particle position: x=" + p.x + ", y=" + p.y + ", angle=" + p.angle);
                 dotX = (int) (p.x * PIXELS_PER_METER);
                 dotY = (int) (p.y * PIXELS_PER_METER);
-                drawDot();
+//                drawDot();
             }
 
             stepsTakenTextView.setText(String.valueOf(stepCounter));
