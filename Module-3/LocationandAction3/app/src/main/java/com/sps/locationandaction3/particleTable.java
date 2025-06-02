@@ -71,6 +71,7 @@ public class particleTable {
         return particles[index];
     }
 
+    // TODO:
     // Calculate a move on all particles based on each particle's distance and angle
     // Update every particle's position accordingly
     public void moveParticles(double newAngle) {

@@ -47,11 +47,11 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     private Button startStopButton;
 
     //Drawing variables
-    private static final int DOT_RADIUS = 20;
-    private int dotX, dotY;
-    private int width, height;
-    private ShapeDrawable drawable;
-    private Canvas canvas;
+//    private static final int DOT_RADIUS = 20;
+//    private int dotX, dotY;
+//    private int width, height;
+//    private ShapeDrawable drawable;
+//    private Canvas canvas;
 
     //Step counting variables
     private boolean isStepCountingActive = false;
@@ -95,18 +95,18 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             finish();
         }
 
-        // get the screen dimensions
-        Display display = getWindowManager().getDefaultDisplay();
-        Point size = new Point();
-        display.getSize(size);
-        width = size.x;
-        height = size.y;
-        dotX = width / 2;
-        dotY = height / 2;
+//        // get the screen dimensions
+//        Display display = getWindowManager().getDefaultDisplay();
+//        Point size = new Point();
+//        display.getSize(size);
+//        width = size.x;
+//        height = size.y;
+//        dotX = width / 2;
+//        dotY = height / 2;
 //        drawDot();
 
         resetSteps();
-
+// TODO: Initialize particles with noise
 //        particles = new particleTable(PARTICLE_COUNT);
 //        for (int i = 0; i < PARTICLE_COUNT; i++) {
 //            noiseStepLength = particleTable.sampleNormal(0.8, 0.05); // Adjust noise level as needed
@@ -151,6 +151,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 //        drawable.draw(canvas);
 //    }
 
+    // TODO: function to control start button
     private void resetSteps() {
         startStopButton.setOnClickListener(v -> {
             isStepCountingActive = !isStepCountingActive;
@@ -162,16 +163,15 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 stepDetector.reset(); // Also clears FFT buffer
                 startStopButton.setText(R.string.btnStop);
                 Toast.makeText(MainActivity.this, "Step counting started", Toast.LENGTH_SHORT).show();
+                // Particle filter logic (if needed)
+                try {
+                    startParticleFilter(particles, particleOverlayView, adapter);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
             } else {
                 startStopButton.setText(R.string.btnStart);
                 Toast.makeText(MainActivity.this, "Step counting paused", Toast.LENGTH_SHORT).show();
-            }
-
-            // Particle filter logic (if needed)
-            try {
-                startParticleFilter(particles, particleOverlayView, adapter);
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
             }
         });
 
@@ -180,12 +180,12 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             stepCounter = 0;
             stepDetector.reset();
             lastStepTimestamp = 0;
-            dotX = width / 2;
-            dotY = height / 2;
-            for (int i = 0; i < PARTICLE_COUNT; i++) {
-                noiseStepLength = particleTable.sampleNormal(0.8, 0.05); // Adjust noise level as needed
-                particles.updateParticle(i, (double) dotX / PIXELS_PER_METER, (double) dotY / PIXELS_PER_METER, noiseStepLength, 0.0, 1.0);
-            }
+//            dotX = width / 2;
+//            dotY = height / 2;
+//            for (int i = 0; i < PARTICLE_COUNT; i++) {
+//                noiseStepLength = particleTable.sampleNormal(0.8, 0.05); // Adjust noise level as needed
+//                particles.updateParticle(i, (double) dotX / PIXELS_PER_METER, (double) dotY / PIXELS_PER_METER, noiseStepLength, 0.0, 1.0);
+//            }
 //            drawDot();
             Toast.makeText(MainActivity.this, "Step reset", Toast.LENGTH_SHORT).show();
             return true;
@@ -294,11 +294,12 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             if (stepDetector.isStep(now, lastStepTimestamp)) {
                 stepCounter++;
                 lastStepTimestamp = now;
+                // TODO: Move particles
                 particles.moveParticles(azimuthRad);
                 particleTable.Particle p = particles.getParticle(0);
                 Log.d("StepMove", "Particle position: x=" + p.x + ", y=" + p.y + ", angle=" + p.angle);
-                dotX = (int) (p.x * PIXELS_PER_METER);
-                dotY = (int) (p.y * PIXELS_PER_METER);
+//                dotX = (int) (p.x * PIXELS_PER_METER);
+//                dotY = (int) (p.y * PIXELS_PER_METER);
 //                drawDot();
             }
 
