@@ -5,6 +5,9 @@ public class particleTable {
     // Fixed total number of particles (set in constructor)
     private final int totalParticles;
 
+    private static final double PIXELS_PER_METER = 7.8125; // adjust as needed
+
+
     // Array to hold all particles
     private final Particle[] particles;
 
@@ -78,8 +81,8 @@ public class particleTable {
         for (Particle p : particles) {
             double noiseAngle = sampleNormal(newAngle, 0.2); // Add some noise to the angle
             // Calculate new position based on distance and angle
-            p.x += p.distance * Math.cos(noiseAngle);
-            p.y += p.distance * Math.sin(noiseAngle);
+            p.x += p.distance * Math.cos(noiseAngle) * PIXELS_PER_METER;
+            p.y += p.distance * Math.sin(noiseAngle) * PIXELS_PER_METER;
             p.angle = noiseAngle; // Update angle to the new angle
         }
     }

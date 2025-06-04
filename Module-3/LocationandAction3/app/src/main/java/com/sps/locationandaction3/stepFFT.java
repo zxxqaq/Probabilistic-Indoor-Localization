@@ -7,7 +7,7 @@ import java.util.Arrays;
 public class stepFFT implements stepDetector {
     private static final int WINDOW_SIZE = 512;
     private static final double STEP_FREQUENCY_LOW = 0.8;
-    private static final double STEP_FREQUENCY_HIGH = 3.0;
+    private static final double STEP_FREQUENCY_HIGH = 4.0;
     private static long STEP_DEBOUNCE_MS = 1000;
     private static final double MIN_PEAK_THRESHOLD = 160.0; // tune this value
     private double samplingRate = 50.0;
@@ -52,7 +52,7 @@ public class stepFFT implements stepDetector {
             variance += diff * diff;
         }
         variance /= WINDOW_SIZE;
-        if (variance < 0.1 || variance > 2.2) return false; // low variance means no meaningful movement, high variance means from moving to still or vice versa
+        if (variance < 0.1 || variance > 1.8) return false; // low variance means no meaningful movement, high variance means from moving to still or vice versa
 
         double[] real = magWindow.clone();
         double[] imag = new double[WINDOW_SIZE];

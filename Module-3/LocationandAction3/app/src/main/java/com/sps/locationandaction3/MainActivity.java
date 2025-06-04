@@ -60,12 +60,12 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 
     //Particle filter variables
     private particleTable particles;
+    private particleTable oldParticles; // For resampling
     private ParticleOverlayView particleOverlayView;
     private PolygonView polygonView;
     private LogAdapter adapter;
     private double noiseStepLength;
-    private static final int PARTICLE_COUNT = 1; // Fixed number of particles
-    private static final int PIXELS_PER_METER = 100; // adjust as needed
+    private static final int PARTICLE_COUNT = 200; // Fixed number of particles
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -86,28 +86,10 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         linearAccelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION);
         rotationVectorSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
 
-        if (linearAccelerometer == null) {
-            Toast.makeText(this, "No linear accelerometer found!", Toast.LENGTH_LONG).show();
+        if (linearAccelerometer == null && rotationVectorSensor == null) {
+            Toast.makeText(this, "No linear accelerometer or rotation sensor found!", Toast.LENGTH_LONG).show();
             finish();
         }
-
-//        // get the screen dimensions
-//        Display display = getWindowManager().getDefaultDisplay();
-//        Point size = new Point();
-//        display.getSize(size);
-//        width = size.x;
-//        height = size.y;
-//        dotX = width / 2;
-//        dotY = height / 2;
-//        drawDot();
-
-//        resetSteps();
-// TODO: Initialize particles with noise
-//        particles = new particleTable(PARTICLE_COUNT);
-//        for (int i = 0; i < PARTICLE_COUNT; i++) {
-//            noiseStepLength = particleTable.sampleNormal(0.8, 0.05); // Adjust noise level as needed
-//            particles.updateParticle(i, (double) dotX / PIXELS_PER_METER, (double) dotY / PIXELS_PER_METER, noiseStepLength, 0.0, 1.0);
-//        }
 
         // log table initialization
         RecyclerView recyclerView = findViewById(R.id.logRecyclerView);
@@ -120,24 +102,34 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         particleOverlayView = findViewById(R.id.particle_overlay);
         polygonView = findViewById(R.id.polygon_view);
 
+        startStopButton.setOnClickListener(v -> {
+            isStepCountingActive = !isStepCountingActive;
+            if (isStepCountingActive) {
+                lastTimestampNs = 0;  // Prevent stale dt calculation
+                rateIndex = 0;
+                rateFilled = false;
+                stepDetector.setSamplingRate(50.0); // Default sampling rate
+                stepDetector.reset(); // Also clears FFT buffer
+                startStopButton.setText(R.string.btnStop);
+                Toast.makeText(MainActivity.this, "Step counting started", Toast.LENGTH_SHORT).show();
+            } else {
+                startStopButton.setText(R.string.btnStart);
+                Toast.makeText(MainActivity.this, "Step counting paused", Toast.LENGTH_SHORT).show();
+            }
+        });
+
         setPrticleButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 initializeParticlesOnceReady();
             }
         });
-
-        // initialize particles and draw on map
-//        polygonView.getViewTreeObserver().addOnGlobalLayoutListener(this::initializeParticlesOnceReady);
-
-
-
     }
 
     private void initializeParticlesOnceReady() {
 //        polygonView.getViewTreeObserver().removeOnGlobalLayoutListener(this::initializeParticlesOnceReady);
         polygonView.initializeRegionIfNeeded();
-        particles = new particleTable(2);
+        particles = new particleTable(PARTICLE_COUNT);
         initializeParticles(); // update data table
         particleOverlayView.setParticles(particles); // show particle on map
         adapter.addLog(new LogEntry("INFO", "Particle initialized", Color.WHITE));
@@ -158,94 +150,75 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             }
         }
 
-        if (validPoints.size() < 2) {
+        if (validPoints.size() < PARTICLE_COUNT) {
             Log.e("Init", "Not enough valid points inside polygon");
         } else {
-            for (int i = 0; i < 2; i++) {
+            for (int i = 0; i < PARTICLE_COUNT; i++) {
                 Point p = validPoints.get((int) (Math.random() * validPoints.size()));
-                particles.updateParticle(i, (double) p.x, (double) p.y, null, null, 1.0);
+                noiseStepLength = particleTable.sampleNormal(0.8, 0.05); // Adjust noise level as needed
+                particles.updateParticle(i, (double) p.x, (double) p.y, noiseStepLength, null, 1.0);
             }
         }
     }
 
-//    private void drawDot() {
-////        Log.d("StepMove", "dotX: " + dotX + ", dotY: " + dotY);
-//        // create a drawable object
-//        drawable = new ShapeDrawable(new OvalShape());
-//        drawable.getPaint().setColor(Color.BLUE);
-//        drawable.setBounds(dotX - DOT_RADIUS, dotY - DOT_RADIUS, dotX + DOT_RADIUS, dotY + DOT_RADIUS);
+//    private void resetSteps() {
+//        startStopButton.setOnClickListener(v -> {
+//            isStepCountingActive = !isStepCountingActive;
+//            if (isStepCountingActive) {
+//                lastTimestampNs = 0;  // Prevent stale dt calculation
+//                rateIndex = 0;
+//                rateFilled = false;
+//                stepDetector.setSamplingRate(50.0); // Default sampling rate
+//                stepDetector.reset(); // Also clears FFT buffer
+//                startStopButton.setText(R.string.btnStop);
+//                Toast.makeText(MainActivity.this, "Step counting started", Toast.LENGTH_SHORT).show();
+//            } else {
+//                startStopButton.setText(R.string.btnStart);
+//                Toast.makeText(MainActivity.this, "Step counting paused", Toast.LENGTH_SHORT).show();
+//            }
+//        });
 //
-//        // create a canvas
-//        ImageView canvasView = (ImageView) findViewById(R.id.canvas);
-//        Bitmap blankBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-//        canvas = new Canvas(blankBitmap);
-//        canvasView.setImageBitmap(blankBitmap);
-//
-//        // draw the object
-//        drawable.draw(canvas);
+////         Long click to reset steps and particle position, all particles to center
+//        startStopButton.setOnLongClickListener(v -> {
+//            stepCounter = 0;
+//            stepDetector.reset();
+//            lastStepTimestamp = 0;
+////            dotX = width / 2;
+////            dotY = height / 2;
+////            for (int i = 0; i < PARTICLE_COUNT; i++) {
+////                noiseStepLength = particleTable.sampleNormal(0.8, 0.05); // Adjust noise level as needed
+////                particles.updateParticle(i, (double) dotX / PIXELS_PER_METER, (double) dotY / PIXELS_PER_METER, noiseStepLength, 0.0, 1.0);
+////            }
+////            drawDot();
+//            Toast.makeText(MainActivity.this, "Step reset", Toast.LENGTH_SHORT).show();
+//            return true;
+//        });
 //    }
 
-    // TODO: function to control start button
-    private void resetSteps() {
-        startStopButton.setOnClickListener(v -> {
-            isStepCountingActive = !isStepCountingActive;
-            if (isStepCountingActive) {
-                lastTimestampNs = 0;  // Prevent stale dt calculation
-                rateIndex = 0;
-                rateFilled = false;
-                stepDetector.setSamplingRate(50.0); // Default sampling rate
-                stepDetector.reset(); // Also clears FFT buffer
-                startStopButton.setText(R.string.btnStop);
-                Toast.makeText(MainActivity.this, "Step counting started", Toast.LENGTH_SHORT).show();
-                // Particle filter logic (if needed)
-                try {
-                    checkHitWallAndUpdateMap(particles, particleOverlayView, adapter);
-                } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
-                }
-            } else {
-                startStopButton.setText(R.string.btnStart);
-                Toast.makeText(MainActivity.this, "Step counting paused", Toast.LENGTH_SHORT).show();
-            }
-        });
+    private particleTable checkHitWallAndUpdateMap(particleTable oldParticles, particleTable particles, ParticleOverlayView particleOverlayView, LogAdapter adapter) throws InterruptedException {
 
-        // Long click to reset steps and particle position, all particles to center
-        startStopButton.setOnLongClickListener(v -> {
-            stepCounter = 0;
-            stepDetector.reset();
-            lastStepTimestamp = 0;
-//            dotX = width / 2;
-//            dotY = height / 2;
-//            for (int i = 0; i < PARTICLE_COUNT; i++) {
-//                noiseStepLength = particleTable.sampleNormal(0.8, 0.05); // Adjust noise level as needed
-//                particles.updateParticle(i, (double) dotX / PIXELS_PER_METER, (double) dotY / PIXELS_PER_METER, noiseStepLength, 0.0, 1.0);
-//            }
-//            drawDot();
-            Toast.makeText(MainActivity.this, "Step reset", Toast.LENGTH_SHORT).show();
-            return true;
-        });
-    }
-
-    private void checkHitWallAndUpdateMap(particleTable particleTable, ParticleOverlayView particleOverlayView, LogAdapter adapter) throws InterruptedException {
-        particleTable newParticleTable = new particleTable(2);
-        particleTable resampleParticleTable = new particleTable(2);
-        newParticleTable.updateParticle(0, 200.0, 220.0, null, null, 1.0);
-        newParticleTable.updateParticle(1, 200.0, 400.0, null, null, 1.0);
+        particleTable resampleParticleTable = new particleTable(PARTICLE_COUNT);
 
         // check if hit the wall
         PolygonView polygonView = findViewById(R.id.polygon_view);
-        if (polygonView.anyParticlePathHitsWall(particleTable, newParticleTable)) {
+        if (polygonView.anyParticlePathHitsWall(oldParticles, particles)) {
             // resample particles
-            if (resample(newParticleTable, resampleParticleTable)) {
+            if (resample(particles, resampleParticleTable)) {
                 // update the particle overlay with the new particles
-                sleep(1000);
                 particleOverlayView.setParticles(resampleParticleTable);
                 adapter.addLog(new LogEntry("INFO", "Resampled particles", Color.WHITE));
             } else {
                 // if resampling failed, log an error
                 adapter.addLog(new LogEntry("ERROR", "Resampling failed, no valid particles to sample from", Color.RED));
             }
+            return resampleParticleTable;
+        }else {
+            particleOverlayView.setParticles(particles);
+            adapter.addLog(new LogEntry("INFO", "no particles hit the wall", Color.WHITE));
+            return particles; // No resampling needed
         }
+
+
     }
 
     private boolean resample(particleTable oldTable, particleTable newTable) {
@@ -295,8 +268,15 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             SensorManager.getOrientation(rotationMatrix, orientation);
             azimuthRad = orientation[0];
             if (azimuthRad < 0) azimuthRad += (float) (2 * Math.PI); // Normalize to [0, 2π]
+
             // azimuthRad is the compass heading (0 = North)
+            // the up direction in the map is 258 degrees west
             // 0 is to the +x axis, which is up in the screen in landscape mode
+            // so we need to adjust the azimuthRad to match the map orientation
+
+            float mapUpRad = (float) Math.toRadians(245);
+            azimuthRad = azimuthRad - mapUpRad;
+            if (azimuthRad < 0) azimuthRad += (float) (2 * Math.PI); // Normalize again if needed
         }
 
         if (event.sensor.getType() == Sensor.TYPE_LINEAR_ACCELERATION) {
@@ -328,8 +308,14 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             if (stepDetector.isStep(now, lastStepTimestamp)) {
                 stepCounter++;
                 lastStepTimestamp = now;
+                oldParticles = particles; // Store old particles for resampling
                 // TODO: Move particles
                 particles.moveParticles(azimuthRad);
+                try {
+                    particles = checkHitWallAndUpdateMap(oldParticles, particles, particleOverlayView, adapter);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
                 particleTable.Particle p = particles.getParticle(0);
                 Log.d("StepMove", "Particle position: x=" + p.x + ", y=" + p.y + ", angle=" + p.angle);
 //                dotX = (int) (p.x * PIXELS_PER_METER);
