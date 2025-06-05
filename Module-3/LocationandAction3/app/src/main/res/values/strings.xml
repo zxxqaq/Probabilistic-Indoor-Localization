@@ -6,4 +6,6 @@
     <string name="btnStop">Stop Counting</string>
     <string name="log_output_list">Log output list</string>
     <string name="set_particle">Set Particle</string>
+    <string name="btnSetParticle">Reset particles</string>
+    <string name="step_length">Step Length</string>
 </resources>
