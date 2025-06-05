@@ -168,7 +168,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         } else {
             for (int i = 0; i < PARTICLE_COUNT; i++) {
                 Point p = validPoints.get((int) (Math.random() * validPoints.size()));
-                noiseStepLength = particleTable.sampleNormal(meanStepLength, 0.05); // Adjust noise level as needed
+                noiseStepLength = particleTable.sampleNormal(meanStepLength, 0.05); // Adjust noise level as needed, 0.05 means 99% in [0.67, 0.93] m
                 particles.updateParticle(i, (double) p.x, (double) p.y, noiseStepLength, null, 1.0);
             }
         }
