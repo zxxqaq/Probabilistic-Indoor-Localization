@@ -201,7 +201,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         // Resample particles with weight == 0
         for (int i = 0; i < oldTable.getParticleCount(); i++) {
             if (oldTable.getParticle(i).weight == 0.0) {
-                // Find a random particle with weight > 0 to copy position from
+                // Find a random particle with weight > 0 to sample position from
                 List<Integer> validIndices = new ArrayList<>();
                 for (int j = 0; j < oldTable.getParticleCount(); j++) {
                     if (oldTable.getParticle(j).weight > 0.0) {
@@ -210,9 +210,34 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 }
                 if (!validIndices.isEmpty()) {
                     int sampleIndex = validIndices.get((int) (Math.random() * validIndices.size()));
-                    double newX = oldTable.getParticle(sampleIndex).x;
-                    double newY = oldTable.getParticle(sampleIndex).y;
-                    newTable.updateParticle(i, newX, newY, oldTable.getParticle(sampleIndex).distance, oldTable.getParticle(sampleIndex).angle, 1.0);
+//                    double newX = oldTable.getParticle(sampleIndex).x;
+//                    double newY = oldTable.getParticle(sampleIndex).y;
+//                    newTable.updateParticle(i, newX, newY, oldTable.getParticle(sampleIndex).distance, oldTable.getParticle(sampleIndex).angle, 1.0);
+                    particleTable.Particle refParticle = oldTable.getParticle(sampleIndex);
+
+                    // Try generating nearby position within valid polygon
+                    boolean foundValid = false;
+                    int maxTries = 10;
+                    double newX = refParticle.x;
+                    double newY = refParticle.y;
+                    for (int attempt = 0; attempt < maxTries; attempt++) {
+                        double offsetX = (Math.random() - 0.5) * 10; // ±5 pixel
+                        double offsetY = (Math.random() - 0.5) * 10;
+                        double candidateX = refParticle.x + offsetX;
+                        double candidateY = refParticle.y + offsetY;
+                        if (polygonView.isPointInsidePolygon((int) candidateX, (int) candidateY)) {
+                            newX = candidateX;
+                            newY = candidateY;
+                            foundValid = true;
+                            break;
+                        }
+                    }
+
+                    if (!foundValid) {
+                        return false; // Failed to find valid nearby point
+                    }
+
+                    newTable.updateParticle(i, newX, newY, refParticle.distance, refParticle.angle, 1.0);
                 } else {
                     return false; // No valid particles to sample from
                 }
