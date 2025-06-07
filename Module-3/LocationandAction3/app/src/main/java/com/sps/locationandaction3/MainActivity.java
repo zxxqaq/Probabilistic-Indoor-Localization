@@ -59,6 +59,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     private int rateIndex = 0;
     private boolean rateFilled = false;
     private final stepDetector stepDetector = new stepFFT();
+    private TextView cellLabel;
 
     //Particle filter variables
     private particleTable particles;
@@ -82,6 +83,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         });
 
         stepsTakenTextView = findViewById(R.id.steps_value);
+        cellLabel = findViewById(R.id.cell_label);
         stepsLengthTextView = findViewById(R.id.step_length_value);
         startStopButton = findViewById(R.id.start_button);
         setPrticleButton = findViewById(R.id.set_particle_button);
