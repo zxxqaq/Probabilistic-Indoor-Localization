@@ -68,7 +68,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     private LogAdapter adapter;
     private double meanStepLength = 0.8; // Mean step length in meters, later used by adaptive step length detection
     private double noiseStepLength;
-    private static final int PARTICLE_COUNT = 2000; // Fixed number of particles
+    private static final int PARTICLE_COUNT = 200; // Fixed number of particles
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -179,13 +179,12 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         particleTable resampleParticleTable = new particleTable(PARTICLE_COUNT);
 
         // check if hit the wall
-        PolygonView polygonView = findViewById(R.id.polygon_view);
         if (polygonView.anyParticlePathHitsWall(oldParticles, particles)) {
             // resample particles
             if (resample(particles, resampleParticleTable)) {
                 // update the particle overlay with the new particles
                 particleOverlayView.setParticles(resampleParticleTable);
-                adapter.addLog(new LogEntry("INFO", "Resampled particles", Color.WHITE));
+//                adapter.addLog(new LogEntry("INFO", "Resampled particles", Color.WHITE));
             } else {
                 // if resampling failed, log an error
                 adapter.addLog(new LogEntry("ERROR", "Resampling failed, no valid particles to sample from", Color.RED));
@@ -193,7 +192,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             return resampleParticleTable;
         } else {
             particleOverlayView.setParticles(particles);
-            adapter.addLog(new LogEntry("INFO", "no particles hit the wall", Color.WHITE));
+//            adapter.addLog(new LogEntry("INFO", "no particles hit the wall", Color.WHITE));
             return particles; // No resampling needed
         }
     }
@@ -213,7 +212,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                     int sampleIndex = validIndices.get((int) (Math.random() * validIndices.size()));
                     double newX = oldTable.getParticle(sampleIndex).x;
                     double newY = oldTable.getParticle(sampleIndex).y;
-                    newTable.updateParticle(i, newX, newY, null, null, 1.0);
+                    newTable.updateParticle(i, newX, newY, oldTable.getParticle(sampleIndex).distance, oldTable.getParticle(sampleIndex).angle, 1.0);
                 } else {
                     return false; // No valid particles to sample from
                 }
@@ -285,7 +284,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             if (stepDetector.isStep(now, lastStepTimestamp)) {
                 stepCounter++;
                 lastStepTimestamp = now;
-                oldParticles = particles; // Store old particles for resampling
+                oldParticles = particles.deepCopy(); // Store old particles for resampling
                 particles.moveParticles(azimuthRad);
                 try {
                     particles = checkHitWallAndUpdateMap(oldParticles, particles, particleOverlayView, adapter);
@@ -293,7 +292,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                     throw new RuntimeException(e);
                 }
                 particleTable.Particle p = particles.getParticle(0);
-                Log.d("StepMove", "Particle position: x=" + p.x + ", y=" + p.y + ", angle=" + p.angle);
+//                Log.d("StepMove", "Particle position: x=" + p.x + ", y=" + p.y + ", angle=" + p.angle);
             }
 
             stepsTakenTextView.setText(String.valueOf(stepCounter));

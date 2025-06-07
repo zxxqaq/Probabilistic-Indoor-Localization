@@ -8,6 +8,7 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Region;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.view.View;
 
 import java.util.ArrayList;
@@ -16,6 +17,7 @@ import java.util.List;
 public class PolygonView extends View {
 
     private Paint paint;
+    private List<float[]> edges;
     private Path path;
     // Cache for region and bounds
     private android.graphics.Region cachedRegion = null;
@@ -93,16 +95,23 @@ public class PolygonView extends View {
 
     private List<float[]> extractEdgesFromPath(Path path) {
         List<float[]> edges = new ArrayList<>();
-        float[] points = path.approximate(0.5f);
+        float[] points = path.approximate(0.1f);
+        Log.d("PolygonView", "approximate() returned " + points.length + " points.");
         for (int i = 1; i < points.length / 3; i++) {
             float x0 = points[(i - 1) * 3 + 1];
             float y0 = points[(i - 1) * 3 + 2];
             float x1 = points[i * 3 + 1];
             float y1 = points[i * 3 + 2];
+            Log.d("PolygonView", "Edge: (" + x0 + "," + y0 + ") → (" + x1 + "," + y1 + ")");
             edges.add(new float[]{x0, y0, x1, y1});
         }
         return edges;
     }
+    private boolean onSegment(float xi, float yi, float xj, float yj, float xk, float yk) {
+        return Math.min(xi, xj) <= xk && xk <= Math.max(xi, xj)
+                && Math.min(yi, yj) <= yk && yk <= Math.max(yi, yj);
+    }
+
 
     private boolean segmentsIntersect(float x1, float y1, float x2, float y2,
                                       float x3, float y3, float x4, float y4) {
@@ -111,7 +120,14 @@ public class PolygonView extends View {
         float d3 = direction(x1, y1, x2, y2, x3, y3);
         float d4 = direction(x1, y1, x2, y2, x4, y4);
 
-        return ((d1 * d2 < 0) && (d3 * d4 < 0));
+        if ((d1 * d2 < 0) && (d3 * d4 < 0)) return true;
+
+        if (d1 == 0 && onSegment(x3, y3, x4, y4, x1, y1)) return true;
+        if (d2 == 0 && onSegment(x3, y3, x4, y4, x2, y2)) return true;
+        if (d3 == 0 && onSegment(x1, y1, x2, y2, x3, y3)) return true;
+        if (d4 == 0 && onSegment(x1, y1, x2, y2, x4, y4)) return true;
+
+        return false;
     }
 
     private float direction(float xi, float yi, float xj, float yj, float xk, float yk) {
@@ -119,16 +135,21 @@ public class PolygonView extends View {
     }
 
     public boolean particlePathHitsWall(float x0, float y0, float x1, float y1) {
-        List<float[]> edges = extractEdgesFromPath(path);
+        Log.d("WallCheck", "Checking particle path: (" + x0 + "," + y0 + ") → (" + x1 + "," + y1 + ")");
+
         for (float[] edge : edges) {
+            Log.d("WallCheck", "Checking against edge: (" + edge[0] + "," + edge[1] + ") → (" + edge[2] + "," + edge[3] + ")");
             if (segmentsIntersect(x0, y0, x1, y1, edge[0], edge[1], edge[2], edge[3])) {
+                Log.d("WallCheck", "Particle path intersects with wall edge.");
                 return true;
             }
         }
+        Log.d("WallCheck", "Particle path does not intersect with any wall edges.");
         return false;
     }
 
     public boolean anyParticlePathHitsWall(particleTable oldTable, particleTable newTable) {
+        initializeRegionIfNeeded();
         int count = oldTable.getParticleCount();
         boolean hitWall = false;
         for (int i = 0; i < count; i++) {
@@ -183,6 +204,7 @@ public class PolygonView extends View {
                 (int) cachedBounds.top,
                 (int) cachedBounds.right,
                 (int) cachedBounds.bottom));
+        edges = extractEdgesFromPath(path);
     }
 
     public void initializeRegionIfNeeded() {

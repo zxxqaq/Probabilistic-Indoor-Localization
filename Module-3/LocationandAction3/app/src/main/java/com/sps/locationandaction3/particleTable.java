@@ -5,8 +5,8 @@ public class particleTable {
     // Fixed total number of particles (set in constructor)
     private final int totalParticles;
 
-    private static final double PIXELS_PER_METER = 7.8125; // adjust as needed
-
+//    private static final double PIXELS_PER_METER = 7.8125; // adjust as needed
+    private static final double PIXELS_PER_METER = 35.0; // adjust as needed, 1 meter = 35 pixels in this example
 
     // Array to hold all particles
     private final Particle[] particles;
@@ -57,7 +57,6 @@ public class particleTable {
         double z0 = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
         return mean + sigma * z0;
     }
-
     // Accessors
     public int getTotalParticles() {
         return totalParticles;
@@ -65,6 +64,15 @@ public class particleTable {
 
     public Particle[] getParticles() {
         return particles;
+    }
+
+    public particleTable deepCopy() {
+        particleTable newTable = new particleTable(this.totalParticles);
+        for (int i = 0; i < this.totalParticles; i++) {
+            Particle p = this.getParticle(i);
+            newTable.updateParticle(i, p.x, p.y, p.distance, p.angle, p.weight);
+        }
+        return newTable;
     }
 
     public Particle getParticle(int index) {
