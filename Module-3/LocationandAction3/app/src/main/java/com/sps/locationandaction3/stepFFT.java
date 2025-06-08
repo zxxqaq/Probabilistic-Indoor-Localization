@@ -52,7 +52,7 @@ public class stepFFT implements stepDetector {
             variance += diff * diff;
         }
         variance /= WINDOW_SIZE;
-        if (variance < 0.1 || variance > 1.8) return false; // low variance means no meaningful movement, high variance means from moving to still or vice versa
+        if (variance < 0.1 || variance > 1.95) return false; // low variance means no meaningful movement, high variance means from moving to still or vice versa
 
         double[] real = magWindow.clone();
         double[] imag = new double[WINDOW_SIZE];

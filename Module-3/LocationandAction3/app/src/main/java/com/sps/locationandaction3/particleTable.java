@@ -1,5 +1,9 @@
 package com.sps.locationandaction3;
 
+import static com.sps.locationandaction3.MainActivity.PARTICLE_COUNT;
+
+import android.util.Log;
+
 public class particleTable {
 
     // Fixed total number of particles (set in constructor)
@@ -66,13 +70,15 @@ public class particleTable {
         return particles;
     }
 
-    public particleTable deepCopy() {
-        particleTable newTable = new particleTable(this.totalParticles);
-        for (int i = 0; i < this.totalParticles; i++) {
-            Particle p = this.getParticle(i);
-            newTable.updateParticle(i, p.x, p.y, p.distance, p.angle, p.weight);
+    public static void deepCopy(particleTable source, particleTable target) {
+        for (int i = 0; i < PARTICLE_COUNT; i++) {
+            particleTable.Particle p = source.getParticle(i);
+            if (p == null) {
+                Log.e("deepCopy", "Null particle at index " + i);
+                continue; // or throw a more meaningful error
+            }
+            target.updateParticle(i, p.x, p.y, p.distance, p.angle, p.weight);
         }
-        return newTable;
     }
 
     public Particle getParticle(int index) {
@@ -82,9 +88,6 @@ public class particleTable {
         return particles[index];
     }
 
-    // TODO:
-    // Calculate a move on all particles based on each particle's distance and angle
-    // Update every particle's position accordingly
     public void moveParticles(double newAngle) {
         for (Particle p : particles) {
             double noiseAngle = sampleNormal(newAngle, 0.2); // Add some noise to the angle
