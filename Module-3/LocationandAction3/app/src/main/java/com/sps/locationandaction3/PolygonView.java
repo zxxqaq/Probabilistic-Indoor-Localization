@@ -174,7 +174,7 @@ public class PolygonView extends View {
         return this.getHeight();
     }
 
-    public boolean isPointInsidePolygon(float x, float y) {
+    public boolean isPointInsidePolygon(double x, double y) {
         // Cache the region for performance
         if (cachedRegion == null || cachedBounds == null) {
             cachedBounds = new android.graphics.RectF();

@@ -176,76 +176,73 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         }
     }
 
-    private particleTable checkHitWallAndUpdateMap(particleTable oldParticles, particleTable particles, ParticleOverlayView particleOverlayView, LogAdapter adapter) throws InterruptedException {
+    private void checkHitWallAndUpdateMap(particleTable oldParticles, particleTable particles, ParticleOverlayView particleOverlayView, LogAdapter adapter) throws InterruptedException {
 
-        particleTable resampleParticleTable = new particleTable(PARTICLE_COUNT);
+//        particleTable resampleParticleTable = new particleTable(PARTICLE_COUNT);
 
         // check if hit the wall
-        if (polygonView.anyParticlePathHitsWall(oldParticles, particles)) {
-            // resample particles
-            if (resample(particles, resampleParticleTable)) {
+        boolean hitWall = false;
+        for (int i = 0; i < PARTICLE_COUNT; i++) {
+            particleTable.Particle p = particles.getParticle(i);
+
+            // 如果新位置不在内，则判定为撞墙
+            if (!polygonView.isPointInsidePolygon( p.x, p.y)) {
+                hitWall = true;
+                particles.getParticle(i).weight = 0.0; // Set weight to 0 for particles that hit the wall
+            }
+        }
+
+        if (hitWall) {
+            if (resample(particles)) {
                 // update the particle overlay with the new particles
-                particleOverlayView.setParticles(resampleParticleTable);
-//                adapter.addLog(new LogEntry("INFO", "Resampled particles", Color.WHITE));
+                particleOverlayView.setParticles(particles);
+                adapter.addLog(new LogEntry("INFO", "Resampled particles", Color.WHITE));
             } else {
                 // if resampling failed, log an error
                 adapter.addLog(new LogEntry("ERROR", "Resampling failed, no valid particles to sample from", Color.RED));
             }
-            return resampleParticleTable;
         } else {
             particleOverlayView.setParticles(particles);
-//            adapter.addLog(new LogEntry("INFO", "no particles hit the wall", Color.WHITE));
-            return particles; // No resampling needed
+            adapter.addLog(new LogEntry("INFO", "no particles hit the wall", Color.WHITE));
         }
     }
 
-    private boolean resample(particleTable oldTable, particleTable newTable) {
-        // Resample particles with weight == 0
-        for (int i = 0; i < oldTable.getParticleCount(); i++) {
-            if (oldTable.getParticle(i).weight == 0.0) {
-                // Find a random particle with weight > 0 to sample position from
-                List<Integer> validIndices = new ArrayList<>();
-                for (int j = 0; j < oldTable.getParticleCount(); j++) {
-                    if (oldTable.getParticle(j).weight > 0.0) {
-                        validIndices.add(j);
-                    }
-                }
-                if (!validIndices.isEmpty()) {
-                    int sampleIndex = validIndices.get((int) (Math.random() * validIndices.size()));
-//                    double newX = oldTable.getParticle(sampleIndex).x;
-//                    double newY = oldTable.getParticle(sampleIndex).y;
-//                    newTable.updateParticle(i, newX, newY, oldTable.getParticle(sampleIndex).distance, oldTable.getParticle(sampleIndex).angle, 1.0);
-                    particleTable.Particle refParticle = oldTable.getParticle(sampleIndex);
+    private boolean resample(particleTable particles) {
+        // 收集所有 weight = 0 的粒子和 weight > 0 的粒子索引
+        List<Integer> zeroWeightIndices = new ArrayList<>();
+        List<Integer> nonZeroWeightIndices = new ArrayList<>();
 
-                    // Try generating nearby position within valid polygon
-                    boolean foundValid = false;
-                    int maxTries = 10;
-                    double newX = refParticle.x;
-                    double newY = refParticle.y;
-                    for (int attempt = 0; attempt < maxTries; attempt++) {
-                        double offsetX = (Math.random() - 0.5) * 10; // ±5 pixel
-                        double offsetY = (Math.random() - 0.5) * 10;
-                        double candidateX = refParticle.x + offsetX;
-                        double candidateY = refParticle.y + offsetY;
-                        if (polygonView.isPointInsidePolygon((int) candidateX, (int) candidateY)) {
-                            newX = candidateX;
-                            newY = candidateY;
-                            foundValid = true;
-                            break;
-                        }
-                    }
-
-                    if (!foundValid) {
-                        return false; // Failed to find valid nearby point
-                    }
-
-                    newTable.updateParticle(i, newX, newY, refParticle.distance, refParticle.angle, 1.0);
-                } else {
-                    return false; // No valid particles to sample from
-                }
+        for (int i = 0; i < PARTICLE_COUNT; i++) {
+            double weight = particles.getParticle(i).weight;
+            if (weight == 0.0) {
+                zeroWeightIndices.add(i);
+            } else {
+                nonZeroWeightIndices.add(i);
             }
         }
-        return true; // Resampling successful
+
+        // 如果没有需要重采样的粒子，直接返回 true
+        if (zeroWeightIndices.isEmpty()) {
+            return true;
+        }
+
+        // 如果没有可参考的粒子，则无法重采样
+        if (nonZeroWeightIndices.isEmpty()) {
+            return false;
+        }
+
+        // 遍历所有 weight = 0 的粒子
+        for (int i : zeroWeightIndices) {
+            // 从 weight > 0 的粒子中随机选择一个作为参考点
+
+            int sampleIndex = nonZeroWeightIndices.get((int) (Math.random() * nonZeroWeightIndices.size()));
+            particleTable.Particle ref = particles.getParticle(sampleIndex);
+            particleTable.Particle oldParticle = particles.getParticle(i);
+
+            // 用新位置更新新粒子表
+            particles.updateParticle(i, ref.x, ref.y, oldParticle.distance, oldParticle.angle, 1.0);
+        }
+        return true; // 重采样成功
     }
 
     @Override
@@ -314,7 +311,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 oldParticles = particles.deepCopy(); // Store old particles for resampling
                 particles.moveParticles(azimuthRad);
                 try {
-                    particles = checkHitWallAndUpdateMap(oldParticles, particles, particleOverlayView, adapter);
+                    checkHitWallAndUpdateMap(oldParticles, particles, particleOverlayView, adapter);
                 } catch (InterruptedException e) {
                     throw new RuntimeException(e);
                 }
