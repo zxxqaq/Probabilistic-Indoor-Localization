@@ -26,7 +26,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class MainActivity extends AppCompatActivity implements SensorEventListener {
     //Sensor variables
@@ -185,7 +187,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         for (int i = 0; i < PARTICLE_COUNT; i++) {
             particleTable.Particle p = particles.getParticle(i);
 
-            // 如果新位置不在内，则判定为撞墙
             if (!polygonView.isPointInsidePolygon( p.x, p.y)) {
                 hitWall = true;
                 particles.getParticle(i).weight = 0.0; // Set weight to 0 for particles that hit the wall
@@ -208,7 +209,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     }
 
     private boolean resample(particleTable particles) {
-        // 收集所有 weight = 0 的粒子和 weight > 0 的粒子索引
         List<Integer> zeroWeightIndices = new ArrayList<>();
         List<Integer> nonZeroWeightIndices = new ArrayList<>();
 
@@ -221,28 +221,23 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             }
         }
 
-        // 如果没有需要重采样的粒子，直接返回 true
         if (zeroWeightIndices.isEmpty()) {
             return true;
         }
 
-        // 如果没有可参考的粒子，则无法重采样
         if (nonZeroWeightIndices.isEmpty()) {
             return false;
         }
 
-        // 遍历所有 weight = 0 的粒子
         for (int i : zeroWeightIndices) {
-            // 从 weight > 0 的粒子中随机选择一个作为参考点
 
             int sampleIndex = nonZeroWeightIndices.get((int) (Math.random() * nonZeroWeightIndices.size()));
             particleTable.Particle ref = particles.getParticle(sampleIndex);
             particleTable.Particle oldParticle = particles.getParticle(i);
 
-            // 用新位置更新新粒子表
             particles.updateParticle(i, ref.x, ref.y, oldParticle.distance, oldParticle.angle, 1.0);
         }
-        return true; // 重采样成功
+        return true;
     }
 
     @Override
@@ -315,6 +310,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 } catch (InterruptedException e) {
                     throw new RuntimeException(e);
                 }
+                updateCellLabelBasedOnParticles();
                 particleTable.Particle p = particles.getParticle(0);
 //                Log.d("StepMove", "Particle position: x=" + p.x + ", y=" + p.y + ", angle=" + p.angle);
             }
@@ -326,5 +322,33 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     @Override
     public void onAccuracyChanged(Sensor sensor, int accuracy) {
         // No-op
+    }
+
+    private void updateCellLabelBasedOnParticles() {
+        Map<String, Integer> cellCounts = new HashMap<>();
+        for (int i = 0; i < PARTICLE_COUNT; i++) {
+            particleTable.Particle p = particles.getParticle(i);
+            String cell = polygonView.getCellAt(p.x, p.y);
+            if (cell != null) {
+                cellCounts.put(cell, cellCounts.getOrDefault(cell, 0) + 1);
+            }
+        }
+
+        // 选出现次数最多的cell
+        String mostLikelyCell = null;
+        int maxCount = 0;
+        for (Map.Entry<String, Integer> entry : cellCounts.entrySet()) {
+            if (entry.getValue() > maxCount) {
+                mostLikelyCell = entry.getKey();
+                maxCount = entry.getValue();
+            }
+        }
+
+        // 设置阈值，比如至少20个粒子才算有效
+        if (mostLikelyCell != null && maxCount > 20) {
+            cellLabel.setText("Cell: " + mostLikelyCell);
+        } else {
+            cellLabel.setText("Cell: Unknown");
+        }
     }
 }

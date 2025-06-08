@@ -12,7 +12,9 @@ import android.util.Log;
 import android.view.View;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class PolygonView extends View {
 
@@ -22,6 +24,7 @@ public class PolygonView extends View {
     // Cache for region and bounds
     private android.graphics.Region cachedRegion = null;
     private android.graphics.RectF cachedBounds = null;
+    private Map<String, Region> cellRegions = new HashMap<>();
 
     public PolygonView(Context context) {
         super(context);
@@ -50,10 +53,10 @@ public class PolygonView extends View {
         path.lineTo(855.75F, 471.75F); // 471.75
         path.lineTo(855.75F, 524.25F); //
         path.lineTo(605.5F, 618.75F);
-        path.lineTo(605.5F, 715.0F);
+        path.lineTo(605.5F, 715);
         path.lineTo(855.75F, 809.5F);
-        path.lineTo(855.75F, 862.0F);
-        path.lineTo(812, 862.0F);
+        path.lineTo(855.75F, 862);
+        path.lineTo(812, 862);
         path.lineTo(498.75F, 761.375F);
         path.lineTo(498.75F, 572.375F);
         path.lineTo(812, 471.75F);
@@ -68,6 +71,157 @@ public class PolygonView extends View {
 
 
     }
+
+    private void defineCells() {
+        cellRegions.clear();
+        RectF bounds = new RectF();
+        Path cellPath;
+
+        cellPath = new Path();
+        cellPath.moveTo(140, 190);
+        cellPath.lineTo(308, 190);
+        cellPath.lineTo(308, 268.75F);
+        cellPath.lineTo(140, 268.75F);
+        cellPath.close();
+
+        cellPath.computeBounds(bounds, true);
+        Region region = new Region();
+        region.setPath(cellPath, new Region((int) bounds.left, (int) bounds.top, (int) bounds.right, (int) bounds.bottom));
+        cellRegions.put("C1", region);
+
+        cellPath = new Path();
+        cellPath.moveTo(308, 190);
+        cellPath.lineTo(476, 190);
+        cellPath.lineTo(476, 268.75F);
+        cellPath.lineTo(308, 268.75F);
+        cellPath.close();
+
+        cellPath.computeBounds(bounds, true);
+        region = new Region();
+        region.setPath(cellPath, new Region((int) bounds.left, (int) bounds.top, (int) bounds.right, (int) bounds.bottom));
+        cellRegions.put("C2", region);
+
+        cellPath = new Path();
+        cellPath.moveTo(476, 190);
+        cellPath.lineTo(644, 190);
+        cellPath.lineTo(644, 268.75F);
+        cellPath.lineTo(476, 268.75F);
+        cellPath.close();
+
+        cellPath.computeBounds(bounds, true);
+        region = new Region();
+        region.setPath(cellPath, new Region((int) bounds.left, (int) bounds.top, (int) bounds.right, (int) bounds.bottom));
+        cellRegions.put("C3", region);
+
+        cellPath = new Path();
+        cellPath.moveTo(644, 190);
+        cellPath.lineTo(812, 190);
+        cellPath.lineTo(812, 268.75F);
+        cellPath.lineTo(644, 268.75F);
+        cellPath.close();
+
+        cellPath.computeBounds(bounds, true);
+        region = new Region();
+        region.setPath(cellPath, new Region((int) bounds.left, (int) bounds.top, (int) bounds.right, (int) bounds.bottom));
+        cellRegions.put("C4", region);
+
+        cellPath = new Path();
+        cellPath.moveTo(661.5F, 268.75F);
+        cellPath.lineTo(812, 268.75F);
+        cellPath.lineTo(812, 338.75F);
+        cellPath.lineTo(661.5F, 338.75F);
+        cellPath.close();
+
+        cellPath.computeBounds(bounds, true);
+        region = new Region();
+        region.setPath(cellPath, new Region((int) bounds.left, (int) bounds.top, (int) bounds.right, (int) bounds.bottom));
+        cellRegions.put("C5", region);
+
+        cellPath = new Path();
+        cellPath.moveTo(812, 76.25F);
+        cellPath.lineTo(934.5F, 76.25F);
+        cellPath.lineTo(934.5F, 190);
+        cellPath.lineTo(812, 190);
+        cellPath.close();
+
+        cellPath.computeBounds(bounds, true);
+        region = new Region();
+        region.setPath(cellPath, new Region((int) bounds.left, (int) bounds.top, (int) bounds.right, (int) bounds.bottom));
+        cellRegions.put("C6", region);
+
+        cellPath = new Path();
+        cellPath.moveTo(812, 190);
+        cellPath.lineTo(934.5F, 190);
+        cellPath.lineTo(934.5F, 338.75F);
+        cellPath.lineTo(812, 338.75F);
+        cellPath.close();
+
+        cellPath.computeBounds(bounds, true);
+        region = new Region();
+        region.setPath(cellPath, new Region((int) bounds.left, (int) bounds.top, (int) bounds.right, (int) bounds.bottom));
+        cellRegions.put("C7", region);
+
+        cellPath = new Path();
+        cellPath.moveTo(812, 338.75F);
+        cellPath.lineTo(855.75F, 338.75F);
+        cellPath.lineTo(855.75F, 471.75F);
+        cellPath.lineTo(812, 471.75F);
+        cellPath.close();
+
+        cellPath.computeBounds(bounds, true);
+        region = new Region();
+        region.setPath(cellPath, new Region((int) bounds.left, (int) bounds.top, (int) bounds.right, (int) bounds.bottom));
+        cellRegions.put("C8", region);
+
+        cellPath = new Path();
+        cellPath.moveTo(812, 471.75F);
+        cellPath.lineTo(855.75F, 471.75F);
+        cellPath.lineTo(855.75F, 524.25F);
+        cellPath.lineTo(605.5F, 618.75F);
+        cellPath.lineTo(498.75F, 572.375F);
+        cellPath.close();
+
+        cellPath.computeBounds(bounds, true);
+        region = new Region();
+        region.setPath(cellPath, new Region((int) bounds.left, (int) bounds.top, (int) bounds.right, (int) bounds.bottom));
+        cellRegions.put("A", region);
+
+        cellPath = new Path();
+        cellPath.moveTo(498.75F, 572.375F);
+        cellPath.lineTo(605.5F, 618.75F);
+        cellPath.lineTo(605.5F, 715);
+        cellPath.lineTo(498.75F, 761.375F);
+        cellPath.close();
+
+        cellPath.computeBounds(bounds, true);
+        region = new Region();
+        region.setPath(cellPath, new Region((int) bounds.left, (int) bounds.top, (int) bounds.right, (int) bounds.bottom));
+        cellRegions.put("B", region);
+
+        cellPath = new Path();
+        cellPath.moveTo(498.75F, 761.375F);
+        cellPath.lineTo(605.5F, 715);
+        cellPath.lineTo(855.75F, 809.5F);
+        cellPath.lineTo(855.75F, 862);
+        cellPath.lineTo(812, 862);
+        cellPath.close();
+
+        cellPath.computeBounds(bounds, true);
+        region = new Region();
+        region.setPath(cellPath, new Region((int) bounds.left, (int) bounds.top, (int) bounds.right, (int) bounds.bottom));
+        cellRegions.put("C", region);
+    }
+
+    public String getCellAt(double x, double y) {
+        for (Map.Entry<String, Region> entry : cellRegions.entrySet()) {
+            if (entry.getValue().contains((int) x, (int) y)) {
+                return entry.getKey();
+            }
+        }
+        return null;
+    }
+
+
 
     @Override
     protected void onDraw(Canvas canvas) {
@@ -193,6 +347,7 @@ public class PolygonView extends View {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         updateCachedRegion();
+        defineCells();
     }
 
     private void updateCachedRegion() {
