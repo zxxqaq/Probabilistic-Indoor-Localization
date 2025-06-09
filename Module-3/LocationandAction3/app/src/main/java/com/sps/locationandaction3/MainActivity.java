@@ -1,8 +1,8 @@
 package com.sps.locationandaction3;
 
-import android.content.Context;
+import static com.sps.locationandaction3.particleTable.deepCopy;
 
-import static java.lang.Thread.sleep;
+import android.content.Context;
 
 import android.graphics.Color;
 import android.graphics.Point;
@@ -28,6 +28,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends AppCompatActivity implements SensorEventListener {
@@ -43,13 +44,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     private TextView stepsLengthTextView;
     private Button startStopButton, setPrticleButton;
     private boolean isParticlesInitialized = false;
-
-    //Drawing variables
-//    private static final int DOT_RADIUS = 20;
-//    private int dotX, dotY;
-//    private int width, height;
-//    private ShapeDrawable drawable;
-//    private Canvas canvas;
 
     //Step counting variables
     private boolean isStepCountingActive = false;
@@ -71,7 +65,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     private LogAdapter adapter;
     private double meanStepLength = 0.8; // Mean step length in meters, later used by adaptive step length detection
     private double noiseStepLength;
-    private static final int PARTICLE_COUNT = 200; // Fixed number of particles
+    public static final int PARTICLE_COUNT = 2000; // Fixed number of particles
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -111,18 +105,22 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         polygonView = findViewById(R.id.polygon_view);
 
         startStopButton.setOnClickListener(v -> {
-            isStepCountingActive = !isStepCountingActive;
-            if (isStepCountingActive) {
-                lastTimestampNs = 0;  // Prevent stale dt calculation
-                rateIndex = 0;
-                rateFilled = false;
-                stepDetector.setSamplingRate(50.0); // Default sampling rate
-                stepDetector.reset(); // Also clears FFT buffer
-                startStopButton.setText(R.string.btnStop);
-                Toast.makeText(MainActivity.this, "Step counting started", Toast.LENGTH_SHORT).show();
+            if (isParticlesInitialized) {
+                isStepCountingActive = !isStepCountingActive;
+                if (isStepCountingActive) {
+                    lastTimestampNs = 0;  // Prevent stale dt calculation
+                    rateIndex = 0;
+                    rateFilled = false;
+                    stepDetector.setSamplingRate(50.0); // Default sampling rate
+                    stepDetector.reset(); // Also clears FFT buffer
+                    startStopButton.setText(R.string.btnStop);
+                    Toast.makeText(MainActivity.this, "Step counting started", Toast.LENGTH_SHORT).show();
+                } else {
+                    startStopButton.setText(R.string.btnStart);
+                    Toast.makeText(MainActivity.this, "Step counting paused", Toast.LENGTH_SHORT).show();
+                }
             } else {
-                startStopButton.setText(R.string.btnStart);
-                Toast.makeText(MainActivity.this, "Step counting paused", Toast.LENGTH_SHORT).show();
+                Toast.makeText(MainActivity.this, "Please initialize particles first", Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -145,6 +143,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 //        polygonView.getViewTreeObserver().removeOnGlobalLayoutListener(this::initializeParticlesOnceReady);
         polygonView.initializeRegionIfNeeded();
         particles = new particleTable(PARTICLE_COUNT);
+        oldParticles = new particleTable(PARTICLE_COUNT); // Initialize old particles for resampling
         String stepLengthText = meanStepLength + "m";
         stepsLengthTextView.setText(stepLengthText);
         initializeParticles(); // update data table
@@ -172,22 +171,20 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         } else {
             for (int i = 0; i < PARTICLE_COUNT; i++) {
                 Point p = validPoints.get((int) (Math.random() * validPoints.size()));
-                noiseStepLength = particleTable.sampleNormal(meanStepLength, 0.05); // Adjust noise level as needed, 0.05 means 99% in [0.67, 0.93] m
+                noiseStepLength = particleTable.sampleNormal(meanStepLength, 0.1); // Adjust noise level as needed, 0.1 sigma makes 99% in [0.5, 1.1] meters
                 particles.updateParticle(i, (double) p.x, (double) p.y, noiseStepLength, null, 1.0);
             }
         }
     }
 
     private void checkHitWallAndUpdateMap(particleTable oldParticles, particleTable particles, ParticleOverlayView particleOverlayView, LogAdapter adapter) throws InterruptedException {
-
-//        particleTable resampleParticleTable = new particleTable(PARTICLE_COUNT);
-
         // check if hit the wall
         boolean hitWall = false;
+
         for (int i = 0; i < PARTICLE_COUNT; i++) {
             particleTable.Particle p = particles.getParticle(i);
 
-            if (!polygonView.isPointInsidePolygon( p.x, p.y)) {
+            if (!polygonView.isPointInsidePolygon(p.x, p.y)) {
                 hitWall = true;
                 particles.getParticle(i).weight = 0.0; // Set weight to 0 for particles that hit the wall
             }
@@ -199,7 +196,8 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 particleOverlayView.setParticles(particles);
                 adapter.addLog(new LogEntry("INFO", "Resampled particles", Color.WHITE));
             } else {
-                // if resampling failed, log an error
+                deepCopy(oldParticles, particles);
+                particleOverlayView.setParticles(particles);
                 adapter.addLog(new LogEntry("ERROR", "Resampling failed, no valid particles to sample from", Color.RED));
             }
         } else {
@@ -229,14 +227,22 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             return false;
         }
 
+        double totalDistance = 0.0;
         for (int i : zeroWeightIndices) {
 
             int sampleIndex = nonZeroWeightIndices.get((int) (Math.random() * nonZeroWeightIndices.size()));
             particleTable.Particle ref = particles.getParticle(sampleIndex);
-            particleTable.Particle oldParticle = particles.getParticle(i);
 
-            particles.updateParticle(i, ref.x, ref.y, oldParticle.distance, oldParticle.angle, 1.0);
+            // Add sum of all ref particles' distance for later average calculation
+            totalDistance += ref.distance;
+
+            // Resample the particle based on a valid particle's position and angle
+            // Add some noise to the old particle's distance
+            double noiseDistance = particleTable.sampleNormal(ref.distance, 0.05); // Add a small noise to the distance around the reference particle's distance
+            particles.updateParticle(i, ref.x, ref.y, noiseDistance, null, 1.0);
         }
+
+        stepsLengthTextView.setText(String.format(Locale.ENGLISH, "%.2fm", totalDistance / zeroWeightIndices.size()));
         return true;
     }
 
@@ -300,19 +306,19 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             float magnitude = stepDetector.computeMagnitude(event.values[0], event.values[1], event.values[2]);
             stepDetector.addToBuffer(magnitude);
 
-            if (stepDetector.isStep(now, lastStepTimestamp)) {
-                stepCounter++;
-                lastStepTimestamp = now;
-                oldParticles = particles.deepCopy(); // Store old particles for resampling
-                particles.moveParticles(azimuthRad);
-                try {
-                    checkHitWallAndUpdateMap(oldParticles, particles, particleOverlayView, adapter);
-                } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+            if (isParticlesInitialized) {
+                if (stepDetector.isStep(now, lastStepTimestamp)) {
+                    stepCounter++;
+                    lastStepTimestamp = now;
+                    deepCopy(particles, oldParticles); // Save old particles for resampling
+                    particles.moveParticles(azimuthRad);
+                    try {
+                        checkHitWallAndUpdateMap(oldParticles, particles, particleOverlayView, adapter);
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException(e);
+                    }
+                    updateCellLabelBasedOnParticles();
                 }
-                updateCellLabelBasedOnParticles();
-                particleTable.Particle p = particles.getParticle(0);
-//                Log.d("StepMove", "Particle position: x=" + p.x + ", y=" + p.y + ", angle=" + p.angle);
             }
 
             stepsTakenTextView.setText(String.valueOf(stepCounter));
@@ -344,7 +350,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             }
         }
 
-        // 设置阈值，比如至少20个粒子才算有效
+        // Set a reasonable threshold to avoid noise, e.g., more than 20 particles in a cell
         if (mostLikelyCell != null && maxCount > 20) {
             cellLabel.setText("Cell: " + mostLikelyCell);
         } else {
