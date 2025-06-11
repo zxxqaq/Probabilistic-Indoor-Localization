@@ -226,23 +226,24 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         if (nonZeroWeightIndices.isEmpty()) {
             return false;
         }
-
+        // get average distance of all non-zero weight particles
         double totalDistance = 0.0;
+        for (int i : nonZeroWeightIndices) {
+            totalDistance += particles.getParticle(i).distance;
+        }
+        double averageDistance = totalDistance / nonZeroWeightIndices.size();
         for (int i : zeroWeightIndices) {
 
             int sampleIndex = nonZeroWeightIndices.get((int) (Math.random() * nonZeroWeightIndices.size()));
             particleTable.Particle ref = particles.getParticle(sampleIndex);
 
-            // Add sum of all ref particles' distance for later average calculation
-            totalDistance += ref.distance;
-
             // Resample the particle based on a valid particle's position and angle
             // Add some noise to the old particle's distance
-            double noiseDistance = particleTable.sampleNormal(ref.distance, 0.05); // Add a small noise to the distance around the reference particle's distance
+            double noiseDistance = particleTable.sampleNormal(averageDistance, 0.05); // Add a small noise to the distance around the reference particle's distance
             particles.updateParticle(i, ref.x, ref.y, noiseDistance, null, 1.0);
         }
 
-        stepsLengthTextView.setText(String.format(Locale.ENGLISH, "%.2fm", totalDistance / zeroWeightIndices.size()));
+        stepsLengthTextView.setText(String.format(Locale.ENGLISH, "%.2fm", averageDistance));
         return true;
     }
 
