@@ -1,5 +1,6 @@
 package com.sps.locationandaction3;
 
+import static androidx.core.content.ContextCompat.getSystemService;
 import static com.sps.locationandaction3.particleTable.deepCopy;
 
 import android.content.Context;
@@ -352,7 +353,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         }
 
         // Set a reasonable threshold to avoid noise, e.g., more than 20 particles in a cell
-        if (mostLikelyCell != null && maxCount > 20) {
+        if (mostLikelyCell != null && maxCount > 1000) {
             cellLabel.setText("Cell: " + mostLikelyCell);
         } else {
             cellLabel.setText("Cell: Unknown");
