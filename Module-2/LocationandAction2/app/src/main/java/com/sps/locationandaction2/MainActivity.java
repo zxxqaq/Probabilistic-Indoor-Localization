@@ -293,7 +293,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
 
     private void copyAllAssetsToLocal() {
         try {
-            String assetSubfolder = "pmf_new";
+            String assetSubfolder = "pmf_new"; // change to "pmf_new" if needed
             String[] assetFiles = getAssets().list(assetSubfolder);  // list files under assets/pmf/
 
             if (assetFiles != null) {

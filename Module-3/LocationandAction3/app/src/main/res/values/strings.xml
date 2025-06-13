@@ -9,4 +9,5 @@
     <string name="btnSetParticle">Reset particles</string>
     <string name="step_length">Step Length</string>
     <string name="cell_unknown">Cell: Unknown</string>
+    <string name="calibrate">Calibrate</string>
 </resources>

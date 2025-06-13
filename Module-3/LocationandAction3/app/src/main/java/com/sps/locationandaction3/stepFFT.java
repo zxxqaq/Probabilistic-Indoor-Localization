@@ -9,7 +9,11 @@ public class stepFFT implements stepDetector {
     private static final double STEP_FREQUENCY_LOW = 0.8;
     private static final double STEP_FREQUENCY_HIGH = 4.0;
     private static long STEP_DEBOUNCE_MS = 1000;
-    private static final double MIN_PEAK_THRESHOLD = 160.0; // tune this value
+    private int continuousWalkingCount = 0; // count of continuous walking steps
+    private static final double MIN_PEAK_THRESHOLD_CHANGE_PACE = 160.0; // tune this value
+    private static final double MIN_PEAK_THRESHOLD_CONTINUOUS_WALKING = 120.0; // tune this value
+    private double minPeakThreshold = MIN_PEAK_THRESHOLD_CHANGE_PACE;
+
     private double samplingRate = 50.0;
 
     private final double[] magWindow = new double[WINDOW_SIZE];
@@ -52,7 +56,8 @@ public class stepFFT implements stepDetector {
             variance += diff * diff;
         }
         variance /= WINDOW_SIZE;
-        if (variance < 0.1 || variance > 2.0) return false; // low variance means no meaningful movement, high variance means from moving to still or vice versa
+        if (variance < 0.1 || variance > 2.0)
+            return false; // low variance means no meaningful movement, high variance means from moving to still or vice versa
 
         double[] real = magWindow.clone();
         double[] imag = new double[WINDOW_SIZE];
@@ -76,11 +81,21 @@ public class stepFFT implements stepDetector {
         }
 
         if (peakIndex != -1
-                && peakValue > MIN_PEAK_THRESHOLD
+                && peakValue > minPeakThreshold
                 && (now - lastStepTimestamp) > STEP_DEBOUNCE_MS) {
             double freq = peakIndex * samplingRate / WINDOW_SIZE;
             //update STEP_DEBOUNCE_MS as 1/freq to avoid too frequent steps
             STEP_DEBOUNCE_MS = (long) (1000 / freq); // update debounce time based on frequency
+            if (STEP_DEBOUNCE_MS - 500 < (now - lastStepTimestamp) || (now - lastStepTimestamp) < STEP_DEBOUNCE_MS + 500) {
+                continuousWalkingCount++;
+                if (continuousWalkingCount >= 5) {
+                    Log.d("StepDetectionFFT", "Continuous walking detected, count: " + continuousWalkingCount);
+                    minPeakThreshold = MIN_PEAK_THRESHOLD_CONTINUOUS_WALKING; // use lower threshold for continuous walking
+                }
+            } else {
+                continuousWalkingCount = 0; // reset count if step is not detected within debounce time
+                minPeakThreshold = MIN_PEAK_THRESHOLD_CHANGE_PACE; // revert to higher threshold for change of pace
+            }
 
             Log.d("StepDetectionFFT", "Step via FFT: freq=" +
                     freq + "Hz, mag=" + peakValue

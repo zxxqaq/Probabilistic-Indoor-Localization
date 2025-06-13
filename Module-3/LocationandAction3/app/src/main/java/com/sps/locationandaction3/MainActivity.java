@@ -39,11 +39,11 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     private Sensor rotationVectorSensor;
     private float[] rotationMatrix = new float[9];
     private float azimuthRad;
+    private float origin_azimuthRad = 0; // Initial azimuth when the app starts, used to calculate relative azimuth
 
     //UI elements
-    private TextView stepsTakenTextView;
-    private TextView stepsLengthTextView;
-    private Button startStopButton, setPrticleButton;
+    private TextView stepsTakenTextView, cellLabel, stepsLengthTextView;
+    private Button startStopButton, setPrticleButton, calibrateButton;
     private boolean isParticlesInitialized = false;
 
     //Step counting variables
@@ -56,7 +56,6 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     private int rateIndex = 0;
     private boolean rateFilled = false;
     private final stepDetector stepDetector = new stepFFT();
-    private TextView cellLabel;
 
     //Particle filter variables
     private particleTable particles;
@@ -66,7 +65,8 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     private LogAdapter adapter;
     private double meanStepLength = 0.8; // Mean step length in meters, later used by adaptive step length detection
     private double noiseStepLength;
-    public static final int PARTICLE_COUNT = 2000; // Fixed number of particles
+    private float mapUpRad;
+    public static final int PARTICLE_COUNT = 1000; // Fixed number of particles
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -84,6 +84,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         stepsLengthTextView = findViewById(R.id.step_length_value);
         startStopButton = findViewById(R.id.start_button);
         setPrticleButton = findViewById(R.id.set_particle_button);
+        calibrateButton = findViewById(R.id.calibrate_button);
 
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         linearAccelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION);
@@ -136,6 +137,19 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                     Toast.makeText(MainActivity.this, "Particles resetted", Toast.LENGTH_SHORT).show();
                 }
                 initializeParticlesOnceReady();
+            }
+        });
+
+        calibrateButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                //add log entry, display current azimuth in degrees
+                if (origin_azimuthRad < 0)
+                    origin_azimuthRad += (float) (2 * Math.PI); // Normalize to [0, 2π]
+                adapter.addLog(new LogEntry("INFO", "Current azimuth: " + Math.toDegrees(origin_azimuthRad) + " degrees", Color.WHITE));
+                mapUpRad = (float) (origin_azimuthRad + Math.PI / 2); // Set the map up direction based on current azimuth
+                //add log entry, display map up direction in degrees
+                adapter.addLog(new LogEntry("INFO", "Map up direction set to " + Math.toDegrees(mapUpRad) + " degrees", Color.WHITE));
             }
         });
     }
@@ -263,26 +277,26 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 
     @Override
     public void onSensorChanged(SensorEvent event) {
-        if (!isStepCountingActive) return;
 
         if (event.sensor.getType() == Sensor.TYPE_ROTATION_VECTOR) {
             SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values);
             float[] orientation = new float[3];
             SensorManager.getOrientation(rotationMatrix, orientation);
-            azimuthRad = orientation[0];
-            if (azimuthRad < 0) azimuthRad += (float) (2 * Math.PI); // Normalize to [0, 2π]
+            origin_azimuthRad = orientation[0];
+            if (origin_azimuthRad < 0)
+                origin_azimuthRad += (float) (2 * Math.PI); // Normalize to [0, 2π]
 
             // azimuthRad is the compass heading (0 = North)
             // the up direction in the map is 247 degrees west
             // 0 is to the +x axis, which is up in the screen in landscape mode
             // so we need to adjust the azimuthRad to match the map orientation
 
-            float mapUpRad = (float) Math.toRadians(247);
-            azimuthRad = azimuthRad - mapUpRad;
+            azimuthRad = origin_azimuthRad - mapUpRad;
             if (azimuthRad < 0) azimuthRad += (float) (2 * Math.PI); // Normalize again if needed
         }
 
         if (event.sensor.getType() == Sensor.TYPE_LINEAR_ACCELERATION) {
+            if (!isStepCountingActive) return;
             long now = System.currentTimeMillis();
 
             // Get the sampling rate in Hz
@@ -353,7 +367,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         }
 
         // Set a reasonable threshold to avoid noise, e.g., more than 20 particles in a cell
-        if (mostLikelyCell != null && maxCount > 1000) {
+        if (mostLikelyCell != null && maxCount > 0.9 * PARTICLE_COUNT) {
             cellLabel.setText("Cell: " + mostLikelyCell);
         } else {
             cellLabel.setText("Cell: Unknown");
