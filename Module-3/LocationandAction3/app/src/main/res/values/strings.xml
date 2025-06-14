@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Location and Action 3</string>
+    <string name="steps">Steps</string>
+    <string name="zero">0</string>
+    <string name="btnStart">Start Counting</string>
+    <string name="btnStop">Stop Counting</string>
+    <string name="log_output_list">Log output list</string>
+    <string name="set_particle">Set Particle</string>
+    <string name="btnSetParticle">Reset particles</string>
+    <string name="step_length">Step Length</string>
+    <string name="cell_unknown">Cell: Unknown</string>
+    <string name="calibrate">Calibrate</string>
+</resources>

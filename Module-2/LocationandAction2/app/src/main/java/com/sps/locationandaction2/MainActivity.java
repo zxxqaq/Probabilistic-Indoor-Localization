@@ -188,7 +188,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
         scanIteration.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                startSimulation("test_results_3.csv");
+                startSimulation("test_data_new.csv");
             }
         });
 
@@ -263,7 +263,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
             return;
         }
 
-        String filename = "test_results_3_alg.csv";
+        String filename = "test_results_new.csv";
 
         try (FileOutputStream fos = openFileOutput(filename, Context.MODE_PRIVATE)) {
             for (String line : testResults) {
@@ -293,7 +293,7 @@ public class MainActivity extends AppCompatActivity implements OnSelectCellReady
 
     private void copyAllAssetsToLocal() {
         try {
-            String assetSubfolder = "pmf";
+            String assetSubfolder = "pmf_new"; // change to "pmf_new" if needed
             String[] assetFiles = getAssets().list(assetSubfolder);  // list files under assets/pmf/
 
             if (assetFiles != null) {
